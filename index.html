@@ -1,0 +1,1994 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>FDE — Enterprise AI Deployment | 企業 AI 落地知識庫</title>
+<meta name="description" content="Forward Deployed Engineer: bilingual interactive learning SPA on enterprise AI deployment. Architect: Prof. Shihmin Lo, NCNU.">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.6/purify.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script crossorigin src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.7/babel.min.js"></script>
+<script>
+  tailwind.config = {
+    darkMode: 'class',
+    theme: { extend: { fontFamily: { sans: ['Inter','sans-serif'], serif: ['Merriweather','serif'] } } }
+  }
+</script>
+<style>
+  html, body { overflow-x: hidden; }
+  @keyframes fadeInUp { from{opacity:0;transform:translateY(15px)} to{opacity:1;transform:translateY(0)} }
+  .animate-fade-in { animation: fadeInUp 0.5s ease-out forwards; }
+  .perspective { perspective: 1000px; }
+  .transform-style-3d { transform-style: preserve-3d; }
+  .backface-hidden { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  .rotate-y-180 { transform: rotateY(180deg); }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+  .dark ::-webkit-scrollbar-thumb { background: #475569; }
+  header, footer, button, [role="button"], .ui-decoration { -webkit-user-select: none; user-select: none; }
+  input, textarea, select { -webkit-user-select: text; user-select: text; }
+  .cr-toast {
+    position: fixed; left: 50%; bottom: 60px; transform: translateX(-50%);
+    background: #004030; color: #D8C3A5; padding: 10px 18px; border-radius: 10px;
+    font-family: Inter, sans-serif; font-size: 13px; z-index: 9999; box-shadow: 0 8px 24px rgba(0,0,0,.3);
+    opacity: 0; transition: opacity .25s ease; pointer-events: none; max-width: 90vw; text-align: center;
+  }
+  .cr-toast.show { opacity: 1; }
+  @media print { header, aside, .no-print { display: none !important; } }
+</style>
+</head>
+<body class="bg-[#f4f4f4] dark:bg-[#121212] text-slate-800 dark:text-slate-200 font-sans selection:bg-[#004030] selection:text-white dark:selection:bg-[#D8C3A5] dark:selection:text-[#004030]">
+
+<script>
+/* ============ Front-end Defense ============ */
+(function(){
+  var ALLOWED = ['lolopodcast.github.io','localhost','127.0.0.1'];
+  var REDIRECT = 'https://www.ibs.ncnu.edu.tw/index.php/faculty/tenured-professor/299-smlo';
+  var host = location.hostname;
+  var ok = (host === '' || host === 'null') || ALLOWED.some(function(d){ return host === d || host.endsWith('.' + d); });
+  if (!ok) {
+    document.body.innerHTML = '<div style="text-align:center;padding:60px;font-family:sans-serif"><h1>Access Denied</h1><p>This resource is not authorised on this domain.</p></div>';
+    setTimeout(function(){ location.href = REDIRECT; }, 3000);
+    return;
+  }
+  if (window.self !== window.top) {
+    try { window.top.location.href = window.self.location.href; }
+    catch(e) { document.body.innerHTML = '<div style="text-align:center;padding:60px;font-family:sans-serif"><h1>Frame Blocked</h1><p>This content cannot be embedded.</p></div>'; }
+  }
+  var COPYRIGHT_MSG = 'Intellectual Property of Prof. Shihmin Lo';
+  var toastEl = null, toastTimer = null;
+  window.showCopyrightToast = function(){
+    if (!toastEl) {
+      toastEl = document.createElement('div');
+      toastEl.className = 'cr-toast';
+      toastEl.textContent = COPYRIGHT_MSG;
+      document.body.appendChild(toastEl);
+    }
+    toastEl.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove('show'); }, 2000);
+  };
+  document.addEventListener('contextmenu', function(e){
+    var sel = '';
+    try { sel = window.getSelection().toString().trim(); } catch(err) {}
+    if (sel.length > 0) return true;
+    e.preventDefault();
+    window.showCopyrightToast();
+  });
+  document.addEventListener('keydown', function(e){
+    var k = (e.key || '').toLowerCase();
+    if (e.key === 'F12') { e.preventDefault(); window.showCopyrightToast(); return; }
+    if (e.ctrlKey && !e.shiftKey && k === 'u') { e.preventDefault(); window.showCopyrightToast(); return; }
+    if (e.ctrlKey && e.shiftKey && ['i','j','c'].indexOf(k) >= 0) { e.preventDefault(); window.showCopyrightToast(); return; }
+    /* Ctrl+P / Ctrl+S 保持開放，供學生列印與離線複習 */
+  });
+  document.addEventListener('dragstart', function(e){
+    if (e.target.tagName === 'IMG' || (e.target.closest && e.target.closest('svg'))) e.preventDefault();
+  });
+})();
+</script>
+
+<div id="root"></div>
+
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useRef, useMemo } = React;
+
+/* ============ Module numbering ============ */
+const NUM_LEARN = 6;
+const TOTAL = 1 + NUM_LEARN + 3;
+const IDX_LAB = NUM_LEARN + 1;
+const IDX_RES = NUM_LEARN + 2;
+const IDX_ANA = NUM_LEARN + 3;
+
+/* ============ Answer obfuscation ============ */
+const _SALT = 'FDE2026';
+const _e = (s, n) => {
+  const p = s + ':' + n;
+  let r = '';
+  for (let i = 0; i < p.length; i++) r += String.fromCharCode(p.charCodeAt(i) ^ ((i + 7) * 3 & 0xFF));
+  return btoa(r);
+};
+const _d = (token) => {
+  const decoded = atob(token);
+  let r = '';
+  for (let i = 0; i < decoded.length; i++) r += String.fromCharCode(decoded.charCodeAt(i) ^ ((i + 7) * 3 & 0xFF));
+  return parseInt(r.split(':')[1], 10);
+};
+const _A0 = _e(_SALT, 0), _A1 = _e(_SALT, 1), _A2 = _e(_SALT, 2), _A3 = _e(_SALT, 3);
+
+/* ============ TTS capability ============ */
+const TTS_SUPPORTED = (typeof window !== 'undefined')
+  && !!window.speechSynthesis
+  && typeof window.SpeechSynthesisUtterance === 'function';
+
+const safeToast = () => { if (window.showCopyrightToast) window.showCopyrightToast(); };
+const guardSvg = (e) => { e.preventDefault(); safeToast(); };
+
+/* ============ Icons ============ */
+const S = ({size=20, children, ...p}) => (
+  <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none"
+       stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}>{children}</svg>
+);
+const IconBookOpen   = (p) => <S {...p}><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></S>;
+const IconAlertTriangle = (p) => <S {...p}><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></S>;
+const IconCheckCircle = (p) => <S {...p}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></S>;
+const IconGlobe      = (p) => <S {...p}><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></S>;
+const IconChevronRight = (p) => <S {...p}><polyline points="9 18 15 12 9 6"/></S>;
+const IconChevronUp  = (p) => <S {...p}><polyline points="18 15 12 9 6 15"/></S>;
+const IconMenu       = (p) => <S {...p}><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></S>;
+const IconX          = (p) => <S {...p}><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></S>;
+const IconMoon       = (p) => <S {...p}><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></S>;
+const IconSun        = (p) => <S {...p}><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></S>;
+const IconPlay       = (p) => <S {...p}><polygon points="5 3 19 12 5 21 5 3"/></S>;
+const IconPause      = (p) => <S {...p}><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></S>;
+const IconSquare     = (p) => <S {...p}><rect x="4" y="4" width="16" height="16" rx="2"/></S>;
+const IconArrowRight = (p) => <S {...p}><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></S>;
+const IconActivity   = (p) => <S {...p}><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></S>;
+const IconCpu        = (p) => <S {...p}><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></S>;
+const IconTrendingUp = (p) => <S {...p}><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></S>;
+const IconLayers     = (p) => <S {...p}><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></S>;
+const IconFlag       = (p) => <S {...p}><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></S>;
+const IconZap        = (p) => <S {...p}><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></S>;
+const IconFlask      = (p) => <S {...p}><path d="M10 2v7.31L4.2 18.4A2 2 0 0 0 5.9 21h12.2a2 2 0 0 0 1.7-2.6L14 9.31V2"/><line x1="9" y1="2" x2="15" y2="2"/><line x1="7" y1="15" x2="17" y2="15"/></S>;
+const IconZapLab     = (p) => <S {...p}><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></S>;
+const IconHome       = (p) => <S {...p}><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></S>;
+const IconUsers      = (p) => <S {...p}><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></S>;
+const IconShield     = (p) => <S {...p}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></S>;
+const IconMap        = (p) => <S {...p}><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></S>;
+
+/* ============ ErrorBoundary ============ */
+class ErrorBoundary extends React.Component {
+  constructor(p) { super(p); this.state = { err: null }; }
+  static getDerivedStateFromError(err) { return { err }; }
+  componentDidCatch(err, info) { try { console.error(err, info); } catch (e) {} }
+  render() {
+    if (!this.state.err) return this.props.children;
+    const e = this.state.err;
+    return (
+      <div style={{minHeight:'100vh',background:'#004030',color:'#D8C3A5',fontFamily:'system-ui,sans-serif',padding:'32px 20px',lineHeight:1.7}}>
+        <div style={{fontSize:'44px'}}>⚠️</div>
+        <h1 style={{fontSize:'21px',margin:'10px 0'}}>頁面載入時發生錯誤</h1>
+        <p style={{color:'#fff',fontSize:'15px'}}>This page hit an error while loading. 請把下面這段文字回報給老師，就能快速定位問題。</p>
+        <pre style={{background:'rgba(0,0,0,.35)',padding:'12px',borderRadius:'8px',fontSize:'12px',whiteSpace:'pre-wrap',wordBreak:'break-all',color:'#ffd9d0'}}>
+{String((e && e.name) || 'Error')}: {String((e && e.message) || e)}
+{'\n\n'}UA: {navigator.userAgent}
+        </pre>
+        <button onClick={() => location.reload()} style={{marginTop:'14px',padding:'13px 22px',background:'#D8C3A5',color:'#004030',border:0,borderRadius:'9px',fontSize:'16px',fontWeight:700}}>
+          重新載入 / Reload
+        </button>
+      </div>
+    );
+  }
+}
+
+/* ============ Theme palette for SVG ============ */
+const pal = (isDark) => ({
+  ink:  isDark ? '#E2E8F0' : '#1A1A1A',
+  mute: isDark ? '#94A3B8' : '#5F6B66',
+  main: isDark ? '#D8C3A5' : '#004030',
+  soft: isDark ? '#1E293B' : '#EFF2EF',
+  card: isDark ? '#0F172A' : '#FFFFFF',
+  line: isDark ? '#334155' : '#D8DCD8',
+  a1:   isDark ? '#D8C3A5' : '#14463C',
+  a2:   isDark ? '#C3AC84' : '#2E7D64',
+  a3:   isDark ? '#AE9463' : '#4B9179',
+  a4:   isDark ? '#997D4A' : '#6DA793',
+  a5:   isDark ? '#846631' : '#95C2B2',
+  gold: isDark ? '#E0B85C' : '#B0842F',
+  red:  isDark ? '#E0736A' : '#9C3B32'
+});
+const SvgFrame = ({children, viewBox, label}) => (
+  <figure className="w-full my-2" onContextMenu={guardSvg}>
+    <svg viewBox={viewBox} className="w-full h-auto" draggable="false" role="img" aria-label={label}
+         xmlns="http://www.w3.org/2000/svg" style={{maxHeight:'440px'}}>{children}</svg>
+    <figcaption className="text-center text-xs text-slate-500 dark:text-slate-400 mt-2 italic">{label}</figcaption>
+  </figure>
+);
+
+/* ============ SVG Diagrams (per module) ============ */
+const TX = (zh, en, lang) => (lang === 'zh' ? zh : en);
+
+/* M1 — Role positioning map */
+const SvgRoleMap = ({isDark, lang}) => {
+  const c = pal(isDark);
+  const roles = [
+    { x: 150, y: 300, zh: 'AI 研究員', en: 'AI Researcher' },
+    { x: 300, y: 245, zh: '軟體工程師', en: 'SW Engineer' },
+    { x: 415, y: 175, zh: '解決方案架構師', en: 'Solution Architect' },
+    { x: 200, y: 130, zh: '技術業務', en: 'Tech Sales' },
+    { x: 300, y: 95,  zh: '專案經理', en: 'Project Manager' }
+  ];
+  return (
+    <SvgFrame viewBox="0 0 760 400" label={TX('圖 1.1 職務定位圖：工程實作深度 × 現場與成效責任','Fig 1.1 Role map: engineering depth × field & outcome accountability', lang)}>
+      <rect x="0" y="0" width="760" height="400" fill={c.card} rx="8"/>
+      <rect x="70" y="40" width="620" height="310" fill={c.soft} rx="6"/>
+      <line x1="70" y1="350" x2="690" y2="350" stroke={c.line} strokeWidth="1.5"/>
+      <line x1="70" y1="40" x2="70" y2="350" stroke={c.line} strokeWidth="1.5"/>
+      <text x="380" y="380" fill={c.mute} fontSize="13" textAnchor="middle">{TX('工程實作深度 →','Engineering depth →', lang)}</text>
+      <text x="24" y="195" fill={c.mute} fontSize="13" textAnchor="middle" transform="rotate(-90 24 195)">{TX('現場與成效責任 →','Field & outcome accountability →', lang)}</text>
+      {roles.map((r,i) => (
+        <g key={i}>
+          <circle cx={r.x} cy={r.y} r="9" fill={c.a4} opacity="0.85"/>
+          <text x={r.x + 15} y={r.y + 5} fill={c.ink} fontSize="13">{TX(r.zh, r.en, lang)}</text>
+        </g>
+      ))}
+      <circle cx="600" cy="95" r="34" fill={c.main} opacity="0.15"/>
+      <circle cx="600" cy="95" r="18" fill={c.main}/>
+      <text x="600" y="101" fill={c.card} fontSize="14" fontWeight="700" textAnchor="middle">FDE</text>
+      <text x="600" y="150" fill={c.main} fontSize="13" fontWeight="700" textAnchor="middle">{TX('從診斷到上線','Diagnose → Production', lang)}</text>
+      <path d="M448 168 L 566 108" stroke={c.main} strokeWidth="1.4" strokeDasharray="5 4" fill="none"/>
+      <path d="M330 92 L 562 92" stroke={c.main} strokeWidth="1.4" strokeDasharray="5 4" fill="none"/>
+    </SvgFrame>
+  );
+};
+
+/* M2 — Five layers */
+const SvgFiveLayers = ({isDark, lang}) => {
+  const c = pal(isDark);
+  const rows = [
+    { zh:'模型層', en:'Model',   q:['準確度、延遲、成本','Accuracy, latency, cost'],      col:c.a1 },
+    { zh:'資料層', en:'Data',    q:['分散、品質、權限','Silos, quality, access'],        col:c.a2 },
+    { zh:'系統層', en:'System',  q:['ERP／MES／SCADA 整合','ERP/MES/SCADA integration'],  col:c.a3 },
+    { zh:'流程層', en:'Process', q:['未嵌入工作方式','Not embedded in workflow'],        col:c.a4 },
+    { zh:'組織層', en:'Org.',    q:['不信任、不會用、難維運','Trust, skill, operability'],col:c.a5 }
+  ];
+  return (
+    <SvgFrame viewBox="0 0 760 400" label={TX('圖 2.1 企業 AI 導入的五層問題（越往下越難靠模型解決）','Fig 2.1 Five layers of enterprise AI friction (lower layers are less model-solvable)', lang)}>
+      <rect x="0" y="0" width="760" height="400" fill={c.card} rx="8"/>
+      {rows.map((r,i) => {
+        const y = 30 + i * 68, w = 300 + i * 62;
+        return (
+          <g key={i}>
+            <rect x="60" y={y} width={w} height="52" rx="5" fill={r.col} opacity={isDark ? 0.9 : 1}/>
+            <text x="78" y={y + 24} fill={isDark ? '#0F172A' : '#FFFFFF'} fontSize="15" fontWeight="700">{TX(r.zh, r.en, lang)}</text>
+            <text x="78" y={y + 42} fill={isDark ? '#0F172A' : '#FFFFFF'} fontSize="11.5" opacity="0.85">{TX(r.q[0], r.q[1], lang)}</text>
+          </g>
+        );
+      })}
+      <line x1="700" y1="30" x2="700" y2="370" stroke={c.line} strokeWidth="1.5" strokeDasharray="4 4"/>
+      <text x="716" y="70" fill={c.mute} fontSize="12" textAnchor="middle" transform="rotate(90 716 70)">{TX('模型可解','Model-solvable', lang)}</text>
+      <text x="716" y="250" fill={c.main} fontSize="12" fontWeight="700" textAnchor="middle" transform="rotate(90 716 250)">{TX('需要 FDE 現場整合','Needs FDE field integration', lang)}</text>
+    </SvgFrame>
+  );
+};
+
+/* M3 — Workflow */
+const SvgWorkflow = ({isDark, lang}) => {
+  const c = pal(isDark);
+  const steps = [
+    ['業務診斷','Diagnose'], ['價值排序','Prioritise'], ['資料盤點','Inventory'], ['可行性驗證','Validate'],
+    ['系統建置','Build'], ['法遵治理','Govern'], ['小規模上線','Pilot'], ['驗證與交接','Handover']
+  ];
+  return (
+    <SvgFrame viewBox="0 0 760 400" label={TX('圖 3.1 FDE 標準工作流程八步驟（終點為企業自行維運）','Fig 3.1 The eight-step FDE delivery workflow (ends at client self-sufficiency)', lang)}>
+      <rect x="0" y="0" width="760" height="400" fill={c.card} rx="8"/>
+      {steps.map((s,i) => {
+        const r = Math.floor(i/4), col = i%4;
+        const x = 40 + col*180, y = 60 + r*160;
+        return (
+          <g key={i}>
+            <rect x={x} y={y} width="150" height="86" rx="8" fill={i===7 ? c.main : c.soft} stroke={c.line}/>
+            <text x={x+14} y={y+28} fill={i===7 ? (isDark?'#0F172A':'#FFFFFF') : c.main} fontSize="18" fontWeight="700">{'0'+(i+1)}</text>
+            <text x={x+14} y={y+54} fill={i===7 ? (isDark?'#0F172A':'#FFFFFF') : c.ink} fontSize="13" fontWeight="600">{TX(s[0], s[1], lang)}</text>
+            {col < 3 && <path d={`M${x+156} ${y+43} L${x+174} ${y+43}`} stroke={c.a2} strokeWidth="2" markerEnd="url(#arw)"/>}
+          </g>
+        );
+      })}
+      <defs><marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill={c.a2}/></marker></defs>
+      <path d="M715 103 L735 103 L735 145 L25 145 L25 190 L38 190" stroke={c.a2} strokeWidth="2" fill="none" strokeDasharray="6 4" markerEnd="url(#arw)"/>
+      <text x="380" y="30" fill={c.mute} fontSize="12.5" textAnchor="middle">{TX('診斷與規劃 Diagnose & Plan','Diagnose & Plan', lang)}</text>
+      <text x="380" y="370" fill={c.mute} fontSize="12.5" textAnchor="middle">{TX('建置與交付 Build & Deliver','Build & Deliver', lang)}</text>
+    </SvgFrame>
+  );
+};
+
+/* M4 — Capability hexagon */
+const SvgCapability = ({isDark, lang}) => {
+  const c = pal(isDark);
+  const caps = [['軟體工程','Software'],['AI 工程','AI Eng.'],['系統整合','Integration'],['產業理解','Domain'],['交付管理','Delivery'],['生產治理','Governance']];
+  const cx = 250, cy = 200, R = 130;
+  const pt = (i, r) => {
+    const a = (Math.PI/180) * (60*i - 90);
+    return [cx + r*Math.cos(a), cy + r*Math.sin(a)];
+  };
+  const poly = (r) => caps.map((_,i) => pt(i,r).map(v=>v.toFixed(1)).join(',')).join(' ');
+  return (
+    <SvgFrame viewBox="0 0 760 400" label={TX('圖 4.1 FDE 六大能力領域與三種組織模式','Fig 4.1 Six FDE capability domains and three operating models', lang)}>
+      <rect x="0" y="0" width="760" height="400" fill={c.card} rx="8"/>
+      {[0.33,0.66,1].map((k,i) => <polygon key={i} points={poly(R*k)} fill="none" stroke={c.line} strokeWidth="1"/>)}
+      {caps.map((_,i) => { const [x,y]=pt(i,R); return <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke={c.line} strokeWidth="1"/>; })}
+      <polygon points={poly(R*0.82)} fill={c.main} opacity="0.18" stroke={c.main} strokeWidth="2"/>
+      {caps.map((cp,i) => {
+        const [x,y] = pt(i, R+30);
+        return <text key={i} x={x} y={y+4} fill={c.ink} fontSize="12.5" fontWeight="600" textAnchor="middle">{TX(cp[0], cp[1], lang)}</text>;
+      })}
+      <line x1="500" y1="50" x2="500" y2="350" stroke={c.line}/>
+      {[['供應商主導','Vendor-led','初次導入、快速示範','First deployment, fast demo',c.a4],
+        ['企業內部主導','In-house','核心製程、長期知識','Core process, long-term IP',c.a2],
+        ['混合型','Hybrid','外部加速＋內部所有權','External speed + internal ownership',c.main]
+      ].map((m,i) => (
+        <g key={i}>
+          <rect x="520" y={70 + i*95} width="210" height="70" rx="7" fill={i===2 ? c.main : c.soft} stroke={c.line}/>
+          <text x="536" y={96 + i*95} fill={i===2 ? (isDark?'#0F172A':'#FFFFFF') : c.main} fontSize="13.5" fontWeight="700">{TX(m[0], m[1], lang)}</text>
+          <text x="536" y={118 + i*95} fill={i===2 ? (isDark?'#0F172A':'#FFFFFF') : c.mute} fontSize="11">{TX(m[2], m[3], lang)}</text>
+        </g>
+      ))}
+    </SvgFrame>
+  );
+};
+
+/* M5 — Taiwan layered ownership */
+const SvgOwnership = ({isDark, lang}) => {
+  const c = pal(isDark);
+  const rows = [
+    ['基礎模型與雲端平台','Foundation models & cloud', 88, 12],
+    ['初期架構與示範案例','Initial architecture & demos', 65, 35],
+    ['核心資料與製程知識','Core data & process knowledge', 12, 88],
+    ['生產流程與 OT 整合','Production & OT integration', 18, 82],
+    ['資安、法遵與權限','Security, compliance & access', 10, 90],
+    ['多廠區、多部門擴張','Multi-site & multi-BU scaling', 22, 78]
+  ];
+  return (
+    <SvgFrame viewBox="0 0 760 400" label={TX('圖 5.1 分層主導權：外部供應商 vs. 企業內部（示意比例）','Fig 5.1 Layered ownership: external vendor vs. in-house (indicative split)', lang)}>
+      <rect x="0" y="0" width="760" height="400" fill={c.card} rx="8"/>
+      <text x="300" y="26" fill={c.a4} fontSize="12" fontWeight="700" textAnchor="end">{TX('外部主導 External','External-led', lang)}</text>
+      <text x="330" y="26" fill={c.main} fontSize="12" fontWeight="700">{TX('內部主導 In-house','In-house-led', lang)}</text>
+      {rows.map((r,i) => {
+        const y = 46 + i*57, bx = 300, bw = 420;
+        return (
+          <g key={i}>
+            <text x="290" y={y+26} fill={c.ink} fontSize="12.5" textAnchor="end">{TX(r[0], r[1], lang)}</text>
+            <rect x={bx} y={y+8} width={bw*r[2]/100} height="26" fill={c.a4} rx="3"/>
+            <rect x={bx + bw*r[2]/100} y={y+8} width={bw*r[3]/100} height="26" fill={c.main} rx="3"/>
+            <text x={bx + 8} y={y+26} fill={isDark?'#0F172A':'#FFFFFF'} fontSize="11" fontWeight="700">{r[2]}%</text>
+            <text x={bx + bw - 8} y={y+26} fill={isDark?'#0F172A':'#FFFFFF'} fontSize="11" fontWeight="700" textAnchor="end">{r[3]}%</text>
+          </g>
+        );
+      })}
+    </SvgFrame>
+  );
+};
+
+/* M6 — Evidence pyramid */
+const SvgEvidence = ({isDark, lang}) => {
+  const c = pal(isDark);
+  const tiers = [
+    ['A', '已由官方資料證實','Officially confirmed', c.main],
+    ['B', '有來源，不可擴大解讀','Sourced, do not over-extend', c.a3],
+    ['C', '第三方估計，須標註','Third-party estimate, cite', c.gold],
+    ['D', '不宜直接採用','Not usable as fact', c.red]
+  ];
+  return (
+    <SvgFrame viewBox="0 0 760 400" label={TX('圖 6.1 證據等級金字塔：引用強度由上而下遞減','Fig 6.1 Evidence pyramid: citation strength decreases downward', lang)}>
+      <rect x="0" y="0" width="760" height="400" fill={c.card} rx="8"/>
+      {tiers.map((t,i) => {
+        const y = 40 + i*82, half = 90 + i*72;
+        return (
+          <g key={i}>
+            <path d={`M${380-half+34} ${y} L${380+half-34} ${y} L${380+half} ${y+66} L${380-half} ${y+66} Z`} fill={t[3]} opacity={isDark?0.88:1}/>
+            <text x="380" y={y+30} fill={isDark?'#0F172A':'#FFFFFF'} fontSize="20" fontWeight="700" textAnchor="middle">{t[0]}</text>
+            <text x="380" y={y+52} fill={isDark?'#0F172A':'#FFFFFF'} fontSize="12.5" textAnchor="middle">{TX(t[1], t[2], lang)}</text>
+          </g>
+        );
+      })}
+      <text x="30" y="60" fill={c.mute} fontSize="12">{TX('可直接引用','Cite directly', lang)}</text>
+      <text x="30" y="360" fill={c.mute} fontSize="12">{TX('須改寫或刪除','Rewrite or drop', lang)}</text>
+    </SvgFrame>
+  );
+};
+
+const MODULE_SVG = { 1: SvgRoleMap, 2: SvgFiveLayers, 3: SvgWorkflow, 4: SvgCapability, 5: SvgOwnership, 6: SvgEvidence };
+
+/* ============ H2 / LinkCard ============ */
+const H2 = ({ children, icon, number }) => (
+  <h2 className="text-2xl sm:text-3xl md:text-4xl font-serif font-black text-[#004030] dark:text-[#D8C3A5] mb-6 flex items-center gap-3 flex-wrap">
+    {icon && <span className="text-[#004030] dark:text-[#D8C3A5]">{icon}</span>}
+    {number !== undefined && <span>{number}.</span>}
+    <span>{children}</span>
+  </h2>
+);
+const LinkCard = ({label, url, desc}) => (
+  <a href={url} target="_blank" rel="noopener noreferrer"
+    className="block bg-white dark:bg-slate-800 rounded-xl p-4 border border-slate-200 dark:border-slate-700 hover:border-[#004030] dark:hover:border-[#D8C3A5] hover:shadow-md transition-all group">
+    <span className="font-bold font-serif text-sm text-[#004030] dark:text-[#D8C3A5] group-hover:underline break-words">{label}</span>
+    <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed mt-1">{desc}</p>
+  </a>
+);
+const LabShell = ({title, desc, children}) => (
+  <div className="bg-white dark:bg-slate-800 rounded-xl p-5 sm:p-6 border border-slate-200 dark:border-slate-700">
+    <h3 className="font-serif font-bold text-lg text-[#004030] dark:text-[#D8C3A5]">{title}</h3>
+    <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 mb-5 leading-relaxed">{desc}</p>
+    {children}
+  </div>
+);
+
+/* ============ FlipCardDeck ============ */
+const FlipCardDeck = ({ terms, t, moduleId, onCardRead }) => {
+  const [groupIdx, setGroupIdx] = useState(0);
+  const [flipped, setFlipped] = useState({});
+  const [readSet, setReadSet] = useState(new Set());
+  const [shownSet, setShownSet] = useState(new Set());
+  const [shuffledOrder] = useState(() => [...Array(terms.length).keys()].sort(() => Math.random() - 0.5));
+
+  const groupSize = 2;
+  const totalGroups = Math.ceil(terms.length / groupSize);
+  const startIdx = groupIdx * groupSize;
+  const currentCardIndices = shuffledOrder.slice(startIdx, startIdx + groupSize);
+
+  useEffect(() => {
+    const newShown = new Set(shownSet);
+    currentCardIndices.forEach(idx => newShown.add(idx));
+    if (newShown.size !== shownSet.size) setShownSet(newShown);
+  }, [groupIdx]);
+
+  const handleFlip = (origIdx) => {
+    setFlipped(f => ({ ...f, [origIdx]: !f[origIdx] }));
+    if (!readSet.has(origIdx)) {
+      const newRead = new Set(readSet); newRead.add(origIdx); setReadSet(newRead);
+      if (onCardRead) onCardRead(moduleId, newRead.size, shownSet.size, terms.length);
+    }
+  };
+  const statusText = t.flip_status.replace('{read}', readSet.size).replace('{shown}', shownSet.size).replace('{total}', terms.length);
+
+  return (
+    <div className="mt-8">
+      <h3 className="text-sm font-bold uppercase tracking-wider text-slate-500 mb-2">{t.key_terms}</h3>
+      <p className="text-sm text-slate-400 mb-4">{statusText}</p>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {currentCardIndices.map((origIdx) => {
+          const term = terms[origIdx];
+          return (
+            <div key={origIdx} className="perspective cursor-pointer h-40" onClick={() => handleFlip(origIdx)}>
+              <div className={`transform-style-3d relative w-full h-full transition-transform duration-500 ${flipped[origIdx] ? 'rotate-y-180' : ''}`}>
+                <div className="backface-hidden absolute inset-0 bg-white dark:bg-slate-800 rounded-xl p-4 flex flex-col items-center justify-center border border-slate-200 dark:border-slate-700 shadow-sm">
+                  <p className="font-serif font-bold text-center text-[#004030] dark:text-[#D8C3A5]">{term.front}</p>
+                  <p className="text-xs text-slate-400 mt-2">{t.flip_prompt}</p>
+                </div>
+                <div className="backface-hidden rotate-y-180 absolute inset-0 bg-[#004030] dark:bg-slate-700 rounded-xl p-4 flex items-center justify-center overflow-y-auto">
+                  <p className="text-sm text-center text-[#D8C3A5] dark:text-slate-200 leading-relaxed">{term.back}</p>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="flex items-center gap-3 mt-4 flex-wrap">
+        <button onClick={() => { setGroupIdx(0); setFlipped({}); }}
+          className="px-4 py-2 text-sm border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700">{t.flip_retry}</button>
+        <button onClick={() => groupIdx < totalGroups-1 && setGroupIdx(groupIdx+1)} disabled={groupIdx >= totalGroups-1}
+          className="px-4 py-2 text-sm bg-[#004030] dark:bg-[#D8C3A5] text-white dark:text-[#004030] font-bold rounded-lg disabled:opacity-40">{t.flip_next}</button>
+      </div>
+    </div>
+  );
+};
+
+/* ============ ModuleQuiz ============ */
+const ModuleQuiz = ({ questions, t, moduleId, onQuizSubmit, moduleName }) => {
+  const [selected, setSelected] = useState({});
+  const [submitted, setSubmitted] = useState({});
+  const [groupIdx, setGroupIdx] = useState(0);
+  const groupSize = 2;
+  const [quizIndices] = useState(() => [...Array(questions.length).keys()].sort(() => Math.random() - 0.5));
+  const totalGroups = Math.ceil(quizIndices.length / groupSize);
+  const [shuffledMaps] = useState(() => quizIndices.map(qIdx => {
+    const n = questions[qIdx].opts.length;
+    return [...Array(n).keys()].sort(() => Math.random() - 0.5);
+  }));
+
+  const totalAnswered = Object.keys(selected).length;
+  const computeCorrect = () => {
+    let c = 0;
+    quizIndices.forEach((qIdx, qi) => {
+      if (selected[qi] === undefined) return;
+      if (shuffledMaps[qi][selected[qi]] === _d(questions[qIdx].ans)) c++;
+    });
+    return c;
+  };
+  const statusText = t.quiz_status.replace('{correct}', computeCorrect()).replace('{answered}', totalAnswered).replace('{total}', quizIndices.length);
+  const currentStart = groupIdx * groupSize;
+  const currentIndices = quizIndices.slice(currentStart, currentStart + groupSize);
+
+  const handleGroupSubmit = () => {
+    const allDone = currentIndices.every((_, i) => selected[currentStart + i] !== undefined);
+    if (!allDone) return;
+    setSubmitted(s => ({ ...s, [groupIdx]: true }));
+    if (groupIdx === totalGroups - 1 || Object.keys(submitted).length + 1 === totalGroups) {
+      const wrongQs = []; let correct = 0;
+      quizIndices.forEach((qIdx, qi) => {
+        if (selected[qi] === undefined) return;
+        if (shuffledMaps[qi][selected[qi]] === _d(questions[qIdx].ans)) correct++;
+        else wrongQs.push(questions[qIdx].q);
+      });
+      onQuizSubmit(moduleId, correct, quizIndices.length, wrongQs, moduleName);
+    }
+  };
+
+  return (
+    <div className="mt-8 bg-slate-50 dark:bg-slate-900/50 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-700">
+      <h3 className="text-lg font-bold font-serif text-[#004030] dark:text-[#D8C3A5] mb-2">{t.quiz_title}</h3>
+      <p className="text-sm text-slate-400 mb-6">{statusText}</p>
+      {currentIndices.map((qIdx, localI) => {
+        const qi = currentStart + localI;
+        const q = questions[qIdx];
+        const sMap = shuffledMaps[qi];
+        const isGrpSub = !!submitted[groupIdx];
+        return (
+          <div key={qIdx} className="mb-6">
+            <p className="font-bold mb-3 text-base leading-relaxed">{qi+1}. {q.q}</p>
+            <div className="space-y-2">
+              {sMap.map((origIdx, dIdx) => {
+                const isCorrect = origIdx === _d(q.ans);
+                const isSel = selected[qi] === dIdx;
+                return (
+                  <button key={dIdx} onClick={() => !isGrpSub && setSelected(s => ({...s, [qi]: dIdx}))}
+                    className={`w-full text-left px-4 py-3 rounded-lg border transition-all text-sm leading-relaxed
+                      ${isGrpSub
+                        ? isCorrect ? 'bg-green-100 border-green-500 dark:bg-green-900/30 dark:border-green-500'
+                          : isSel ? 'bg-red-100 border-red-400 dark:bg-red-900/30 dark:border-red-500' : 'border-slate-200 dark:border-slate-700'
+                        : isSel ? 'border-[#004030] dark:border-[#D8C3A5] bg-[#004030]/5 dark:bg-[#D8C3A5]/10' : 'border-slate-200 dark:border-slate-700 hover:border-slate-400'
+                      }`}>{q.opts[origIdx]}</button>
+                );
+              })}
+            </div>
+            {isGrpSub && (
+              <p className={`mt-2 text-sm italic leading-relaxed ${shuffledMaps[qi][selected[qi]] === _d(q.ans) ? 'text-green-600 dark:text-green-400' : 'text-red-500 dark:text-red-400'}`}>
+                {shuffledMaps[qi][selected[qi]] === _d(q.ans) ? `✓ ${t.correct}` : `✗ ${t.incorrect}`} — {t.explanation}：{q.exp}
+              </p>
+            )}
+          </div>
+        );
+      })}
+      <div className="flex items-center gap-3 flex-wrap">
+        {!submitted[groupIdx]
+          ? <button onClick={handleGroupSubmit} disabled={!currentIndices.every((_,i) => selected[currentStart+i] !== undefined)}
+              className="px-6 py-2 bg-[#004030] dark:bg-[#D8C3A5] text-white dark:text-[#004030] font-bold rounded-lg disabled:opacity-40">{t.submit}</button>
+          : <>
+              {groupIdx < totalGroups-1 && (
+                <button onClick={() => setGroupIdx(groupIdx+1)}
+                  className="px-6 py-2 bg-[#004030] dark:bg-[#D8C3A5] text-white dark:text-[#004030] font-bold rounded-lg">{t.quiz_next}</button>
+              )}
+              <button onClick={() => { setGroupIdx(0); setSelected({}); setSubmitted({}); }}
+                className="px-6 py-2 border border-[#004030] dark:border-[#D8C3A5] text-[#004030] dark:text-[#D8C3A5] font-bold rounded-lg">{t.quiz_retry}</button>
+            </>
+        }
+      </div>
+    </div>
+  );
+};
+
+/* ============ LAB 1 — Value Prioritisation Scorecard ============ */
+const LabScorecard = ({ lang, title, desc }) => {
+  const dims = [
+    { k:'biz',  zh:'商業價值',   en:'Business value',      w:0.30, hz:'能節省多少成本、時間或人力？', he:'Cost, time or headcount saved?' },
+    { k:'feas', zh:'技術可行性', en:'Technical feasibility',w:0.25, hz:'資料、接口、模型與基礎設施是否具備？', he:'Data, APIs, models, infra ready?' },
+    { k:'risk', zh:'風險可控性', en:'Risk controllability', w:0.25, hz:'能否設計權限、人工覆核與回復機制？', he:'Access control, human review, rollback?' },
+    { k:'scale',zh:'擴張潛力',   en:'Scalability',          w:0.20, hz:'能否複製至其他部門、產品線或廠區？', he:'Replicable to other BUs or sites?' }
+  ];
+  const [v, setV] = useState({ biz:3, feas:3, risk:3, scale:3 });
+  const score = Math.round(dims.reduce((a,d) => a + v[d.k]*d.w, 0) / 5 * 100);
+  const verdict = score >= 75
+    ? [TX('優先啟動：可直接進入資料與系統盤點。','Priority: proceed to data & system inventory.',lang),'text-green-600 dark:text-green-400']
+    : score >= 55
+    ? [TX('條件啟動：先補足最低分構面，再進 PoC。','Conditional: shore up the weakest dimension before PoC.',lang),'text-amber-600 dark:text-amber-400']
+    : [TX('暫緩：價值或可行性不足，重新界定使用情境。','Hold: value or feasibility too low — redefine the use case.',lang),'text-red-500 dark:text-red-400'];
+  const weakest = dims.reduce((m,d) => v[d.k] < v[m.k] ? d : m, dims[0]);
+  return (
+    <LabShell title={title} desc={desc}>
+      <div className="space-y-4">
+        {dims.map(d => (
+          <div key={d.k}>
+            <div className="flex justify-between items-baseline gap-2 flex-wrap">
+              <label className="text-sm font-bold text-[#004030] dark:text-[#D8C3A5]">{TX(d.zh,d.en,lang)} <span className="text-xs font-normal text-slate-400">({Math.round(d.w*100)}%)</span></label>
+              <span className="text-sm tabular-nums text-slate-500">{v[d.k]} / 5</span>
+            </div>
+            <p className="text-xs text-slate-400 mb-1">{TX(d.hz,d.he,lang)}</p>
+            <input type="range" min="1" max="5" step="1" value={v[d.k]}
+              onChange={e => setV(s => ({...s, [d.k]: parseInt(e.target.value,10)}))}
+              className="w-full accent-[#004030] dark:accent-[#D8C3A5]"/>
+          </div>
+        ))}
+      </div>
+      <div className="mt-6 rounded-xl bg-slate-50 dark:bg-slate-900/60 p-5 border border-slate-200 dark:border-slate-700">
+        <div className="flex items-end gap-3">
+          <span className="text-5xl font-serif font-black text-[#004030] dark:text-[#D8C3A5] tabular-nums">{score}</span>
+          <span className="text-sm text-slate-500 mb-2">/ 100</span>
+        </div>
+        <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-700 mt-3 overflow-hidden">
+          <div className="h-full bg-[#004030] dark:bg-[#D8C3A5] transition-all duration-300" style={{width: score + '%'}}/>
+        </div>
+        <p className={`mt-3 text-sm font-bold ${verdict[1]}`}>{verdict[0]}</p>
+        <p className="mt-1 text-xs text-slate-500">{TX('最弱構面：','Weakest dimension: ',lang)}{TX(weakest.zh, weakest.en, lang)}</p>
+      </div>
+    </LabShell>
+  );
+};
+
+/* ============ LAB 2 — Production Readiness Gauge ============ */
+const LabReadiness = ({ lang, title, desc }) => {
+  const items = [
+    ['是否有明確的業務負責人？','Is there a named business owner?'],
+    ['是否能以數字定義成功？','Is success defined numerically?'],
+    ['是否已盤點資料、系統與權限？','Are data, systems and access mapped?'],
+    ['是否區分原型、試點與正式生產？','Are prototype, pilot and production separated?'],
+    ['是否設置人工覆核與接管機制？','Is human review and takeover in place?'],
+    ['是否規劃供應商離場後的維運？','Is post-vendor operation planned?'],
+    ['是否保留資料、程式、評估集與操作知識？','Are data, code, eval sets and know-how retained?'],
+    ['是否能在其他部門或廠區複製？','Is it replicable to other units or sites?'],
+    ['是否衡量總成本，而非只看模型使用費？','Is total cost measured, not just token spend?'],
+    ['是否有回溯、停用與事故處理程序？','Are rollback, kill-switch and incident procedures defined?']
+  ];
+  const [on, setOn] = useState(() => Array(items.length).fill(false));
+  const n = on.filter(Boolean).length;
+  const pct = Math.round(n / items.length * 100);
+  const band = pct >= 90 ? [TX('生產就緒','Production-ready',lang), '#16a34a']
+    : pct >= 60 ? [TX('試點可行，生產尚缺條件','Pilot-ready, not production-ready',lang), '#d97706']
+    : [TX('僅適合原型階段','Prototype stage only',lang), '#dc2626'];
+  const R = 52, C = 2*Math.PI*R;
+  return (
+    <LabShell title={title} desc={desc}>
+      <div className="grid md:grid-cols-2 gap-6 items-center">
+        <div className="space-y-2">
+          {items.map((it,i) => (
+            <label key={i} className="flex items-start gap-3 text-sm cursor-pointer leading-relaxed">
+              <input type="checkbox" checked={on[i]} onChange={() => setOn(s => s.map((v,j) => j===i ? !v : v))}
+                className="mt-1 w-4 h-4 accent-[#004030] dark:accent-[#D8C3A5] shrink-0"/>
+              <span>{TX(it[0], it[1], lang)}</span>
+            </label>
+          ))}
+        </div>
+        <div className="flex flex-col items-center">
+          <svg viewBox="0 0 140 140" className="w-40 h-40" onContextMenu={guardSvg} draggable="false">
+            <circle cx="70" cy="70" r={R} fill="none" stroke="#94a3b8" strokeOpacity="0.25" strokeWidth="12"/>
+            <circle cx="70" cy="70" r={R} fill="none" stroke={band[1]} strokeWidth="12" strokeLinecap="round"
+              strokeDasharray={C} strokeDashoffset={C * (1 - pct/100)} transform="rotate(-90 70 70)"
+              style={{transition:'stroke-dashoffset .4s ease'}}/>
+            <text x="70" y="76" textAnchor="middle" fontSize="26" fontWeight="700" fill="currentColor">{pct}%</text>
+          </svg>
+          <p className="mt-2 font-bold text-center" style={{color: band[1]}}>{band[0]}</p>
+          <p className="text-xs text-slate-500 mt-1">{n} / {items.length}</p>
+          <button onClick={() => setOn(Array(items.length).fill(false))}
+            className="mt-4 px-4 py-2 text-xs border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700">
+            {TX('重設','Reset',lang)}
+          </button>
+        </div>
+      </div>
+    </LabShell>
+  );
+};
+
+/* ============ LAB 3 — Five-Layer Diagnostic ============ */
+const LabDiagnostic = ({ lang, title, desc }) => {
+  const L = [
+    { zh:'模型層', en:'Model layer',   fix:['模型評估、路由、成本控制與品質測試','Model eval, routing, cost control, quality testing'] },
+    { zh:'資料層', en:'Data layer',    fix:['資料管線、RAG、知識庫與資料治理','Data pipelines, RAG, knowledge base, governance'] },
+    { zh:'系統層', en:'System layer',  fix:['連接層、工具呼叫、事件流程與權限控管','Connectors, tool calls, event flows, access control'] },
+    { zh:'流程層', en:'Process layer', fix:['工作流程重設、人機協作與例外處理','Workflow redesign, human-AI handoff, exception paths'] },
+    { zh:'組織層', en:'Org. layer',    fix:['培訓、導入、監控、交接與持續改善','Training, adoption, monitoring, handover, improvement'] }
+  ];
+  const symptoms = [
+    [0,'回答常常不準，或延遲太高','Answers are often wrong, or latency is too high'],
+    [0,'單次呼叫成本超出預算','Per-call cost exceeds budget'],
+    [1,'資料散在不同系統，格式不一','Data is scattered across systems in different formats'],
+    [1,'不確定誰有權看哪些資料','Unclear who may access which data'],
+    [2,'無法從 ERP／MES 取得即時資料','Cannot pull real-time data from ERP/MES'],
+    [2,'沒有可用的 API 或需人工轉檔','No usable API; manual file transfer required'],
+    [3,'同仁還是回到原本的做法','Staff revert to the old way of working'],
+    [3,'例外情況沒有人工接手的路徑','No human takeover path for exceptions'],
+    [4,'使用者不信任輸出結果','Users do not trust the output'],
+    [4,'外部團隊離場後沒人能維護','Nobody can maintain it after the vendor leaves']
+  ];
+  const [sel, setSel] = useState(() => Array(symptoms.length).fill(false));
+  const counts = L.map((_,i) => symptoms.reduce((a,s,j) => a + (sel[j] && s[0]===i ? 1 : 0), 0));
+  const max = Math.max(...counts);
+  const total = counts.reduce((a,b)=>a+b,0);
+  const domIdx = counts.indexOf(max);
+  return (
+    <LabShell title={title} desc={desc}>
+      <div className="grid sm:grid-cols-2 gap-x-6 gap-y-2">
+        {symptoms.map((s,i) => (
+          <label key={i} className="flex items-start gap-3 text-sm cursor-pointer leading-relaxed">
+            <input type="checkbox" checked={sel[i]} onChange={() => setSel(a => a.map((v,j) => j===i ? !v : v))}
+              className="mt-1 w-4 h-4 accent-[#004030] dark:accent-[#D8C3A5] shrink-0"/>
+            <span>{TX(s[1], s[2], lang)}</span>
+          </label>
+        ))}
+      </div>
+      <div className="mt-6 space-y-2">
+        {L.map((l,i) => (
+          <div key={i} className="flex items-center gap-3">
+            <span className="w-24 shrink-0 text-xs font-bold text-slate-500">{TX(l.zh,l.en,lang)}</span>
+            <div className="flex-1 h-3 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+              <div className="h-full bg-[#004030] dark:bg-[#D8C3A5] transition-all" style={{width: (total ? counts[i]/2*100 : 0) + '%'}}/>
+            </div>
+            <span className="w-6 text-xs tabular-nums text-slate-400 text-right">{counts[i]}</span>
+          </div>
+        ))}
+      </div>
+      <div className="mt-5 p-4 rounded-xl bg-[#004030]/5 dark:bg-[#D8C3A5]/10 border-l-4 border-[#D8C3A5]">
+        {total === 0
+          ? <p className="text-sm text-slate-500">{TX('請勾選您實際遇到的症狀。','Tick the symptoms you actually observe.',lang)}</p>
+          : <>
+              <p className="text-sm font-bold text-[#004030] dark:text-[#D8C3A5]">
+                {TX('主要瓶頸：','Primary bottleneck: ',lang)}{TX(L[domIdx].zh, L[domIdx].en, lang)}
+              </p>
+              <p className="text-sm mt-1 text-slate-600 dark:text-slate-300">
+                {TX('建議處理方向：','Recommended response: ',lang)}{TX(L[domIdx].fix[0], L[domIdx].fix[1], lang)}
+              </p>
+            </>}
+      </div>
+    </LabShell>
+  );
+};
+
+/* ============ LAB 4 — Evidence Grading Sorter ============ */
+const LabEvidence = ({ lang, title, desc }) => {
+  const grades = ['A','B','C','D'];
+  const gLabel = { A:['官方證實','Confirmed'], B:['勿擴大解讀','Do not over-extend'], C:['第三方估計','Third-party'], D:['不宜採用','Not usable'] };
+  const items = [
+    { zh:'OpenAI 成立 Deployment Company，初始投資逾 40 億美元。', en:'OpenAI launched a Deployment Company with over USD 4bn initial investment.', a:'A',
+      ez:'OpenAI 官方公告已確認。', ee:'Confirmed in OpenAI’s official announcement.' },
+    { zh:'AWS 部分專案可在 45 天內上線。', en:'Some AWS projects reach production within 45 days.', a:'B',
+      ez:'有 AWS 官方案例，但不是所有企業專案的保證時程。', ee:'An official AWS case exists, but it is not a guaranteed timeline for all projects.' },
+    { zh:'美國有 1.7 萬名 FDE。', en:'There are 17,000 FDEs in the United States.', a:'C',
+      ez:'來自獵才／招聘平台估計，須說明樣本與職稱定義。', ee:'A search-firm/job-board estimate; sample and title definition must be disclosed.' },
+    { zh:'2026 年模型軍備競賽已經結束。', en:'The model arms race ended in 2026.', a:'D',
+      ez:'過於武斷；較準確的說法是模型能力不再是唯一瓶頸。', ee:'Too categorical; more accurate: model capability is no longer the only bottleneck.' },
+    { zh:'資深 FDE 年總薪酬中位數為 48.5 萬美元。', en:'Median total compensation for senior FDEs is USD 485,000.', a:'C',
+      ez:'第三方估計，須說明是否含股權、獎金與簽約金。', ee:'Third-party estimate; must state whether equity, bonus and signing are included.' },
+    { zh:'Google Cloud 招募生成式 AI FDE。', en:'Google Cloud is recruiting Generative AI FDEs.', a:'A',
+      ez:'Google 官方職缺頁面可查證。', ee:'Verifiable on Google’s official careers page.' },
+    { zh:'FDE 是解決 IT 與 OT 衝突的完美角色。', en:'The FDE is the perfect answer to IT–OT conflict.', a:'D',
+      ez:'「完美」屬價值判斷，無證據支持。', ee:'“Perfect” is a value claim with no supporting evidence.' },
+    { zh:'企業 AI 瓶頸逐漸轉向整合與部署。', en:'Enterprise AI bottlenecks are shifting toward integration and deployment.', a:'B',
+      ez:'多家公司策略方向支持，屬產業歸納而非統計事實。', ee:'Supported by several vendors’ strategy, but an industry inference, not a statistic.' }
+  ];
+  const [order] = useState(() => [...Array(items.length).keys()].sort(() => Math.random() - 0.5));
+  const [pick, setPick] = useState({});
+  const [done, setDone] = useState(false);
+  const correct = order.reduce((a,i) => a + (pick[i] === items[i].a ? 1 : 0), 0);
+  return (
+    <LabShell title={title} desc={desc}>
+      <div className="space-y-4">
+        {order.map(i => {
+          const it = items[i], ok = pick[i] === it.a;
+          return (
+            <div key={i} className="p-4 rounded-lg border border-slate-200 dark:border-slate-700">
+              <p className="text-sm leading-relaxed mb-3">{TX(it.zh, it.en, lang)}</p>
+              <div className="flex gap-2 flex-wrap">
+                {grades.map(g => (
+                  <button key={g} onClick={() => !done && setPick(p => ({...p, [i]: g}))}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-all
+                      ${done
+                        ? g === it.a ? 'bg-green-100 border-green-500 text-green-700 dark:bg-green-900/30 dark:text-green-300'
+                          : pick[i] === g ? 'bg-red-100 border-red-400 text-red-700 dark:bg-red-900/30 dark:text-red-300' : 'border-slate-200 dark:border-slate-700 text-slate-400'
+                        : pick[i] === g ? 'bg-[#004030] dark:bg-[#D8C3A5] text-white dark:text-[#004030] border-transparent' : 'border-slate-300 dark:border-slate-600 hover:border-slate-400'}`}>
+                    {g} · {TX(gLabel[g][0], gLabel[g][1], lang)}
+                  </button>
+                ))}
+              </div>
+              {done && <p className={`mt-2 text-xs italic ${ok ? 'text-green-600 dark:text-green-400' : 'text-red-500 dark:text-red-400'}`}>
+                {ok ? '✓ ' : '✗ '}{TX(it.ez, it.ee, lang)}
+              </p>}
+            </div>
+          );
+        })}
+      </div>
+      <div className="mt-5 flex items-center gap-3 flex-wrap">
+        {!done
+          ? <button onClick={() => setDone(true)} disabled={Object.keys(pick).length < items.length}
+              className="px-5 py-2 bg-[#004030] dark:bg-[#D8C3A5] text-white dark:text-[#004030] font-bold rounded-lg text-sm disabled:opacity-40">
+              {TX('提交分類','Submit',lang)}</button>
+          : <>
+              <span className="font-bold text-[#004030] dark:text-[#D8C3A5]">{correct} / {items.length}</span>
+              <button onClick={() => { setDone(false); setPick({}); }}
+                className="px-5 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm">{TX('重新練習','Retry',lang)}</button>
+            </>}
+      </div>
+    </LabShell>
+  );
+};
+
+/* ============ LAB 5 — Operating Model Selector ============ */
+const LabModelSelector = ({ lang, title, desc }) => {
+  const qs = [
+    { zh:'此 AI 應用是否涉及核心製程或核心資料？', en:'Does this application touch core process or core data?',
+      opts:[['否，屬周邊行政流程','No — peripheral admin process',0],['部分涉及','Partly',1],['是，高度涉及','Yes — heavily',2]] },
+    { zh:'企業內部目前的 AI 與整合工程能力？', en:'Current in-house AI and integration engineering capability?',
+      opts:[['幾乎沒有','Almost none',0],['有基礎團隊','A basic team',1],['已有成熟平台團隊','A mature platform team',2]] },
+    { zh:'預期導入時程壓力？', en:'How much time pressure is there?',
+      opts:[['極緊，需盡快示範','Very high — need a demo fast',0],['中等','Moderate',1],['可分階段推進','Can proceed in phases',2]] },
+    { zh:'未來是否需跨廠區、跨部門擴張？', en:'Will it need to scale across sites or business units?',
+      opts:[['不需要','No',0],['可能','Possibly',1],['明確需要','Definitely',2]] }
+  ];
+  const [ans, setAns] = useState({});
+  const filled = Object.keys(ans).length === qs.length;
+  const total = Object.values(ans).reduce((a,b)=>a+b,0);
+  const rec = total <= 2
+    ? { zh:'供應商主導 Vendor-led', en:'Vendor-led', dz:'先由外部快速建立示範案例；但務必在合約中約定資料、程式、評估集與文件的留存。', de:'Let an external team build the first demo fast — but contract for retention of data, code, eval sets and documentation.' }
+    : total >= 6
+    ? { zh:'企業內部主導 In-house', en:'In-house-led', dz:'核心製程知識與長期擴張需求高，應由內部團隊掌握所有權，外部僅提供工具與訓練。', de:'Core process knowledge and scaling needs are high — keep ownership in-house; use vendors for tooling and training only.' }
+    : { zh:'混合型 Hybrid（多數大型製造業的穩健選擇）', en:'Hybrid (the robust choice for most large manufacturers)', dz:'外部 FDE 負責架構、加速與技術移轉；內部 FDE 負責流程、資料、治理與長期維運。', de:'External FDEs handle architecture, speed and transfer; internal FDEs own process, data, governance and long-term operation.' };
+  return (
+    <LabShell title={title} desc={desc}>
+      <div className="space-y-5">
+        {qs.map((q,i) => (
+          <div key={i}>
+            <p className="text-sm font-bold mb-2 text-[#004030] dark:text-[#D8C3A5]">{i+1}. {TX(q.zh, q.en, lang)}</p>
+            <div className="flex flex-col sm:flex-row gap-2">
+              {q.opts.map((o,j) => (
+                <button key={j} onClick={() => setAns(a => ({...a, [i]: o[2]}))}
+                  className={`flex-1 px-3 py-2 rounded-lg border text-xs text-left transition-all
+                    ${ans[i] === o[2] ? 'bg-[#004030] dark:bg-[#D8C3A5] text-white dark:text-[#004030] border-transparent' : 'border-slate-300 dark:border-slate-600 hover:border-slate-400'}`}>
+                  {TX(o[0], o[1], lang)}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="mt-5 p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700">
+        {!filled
+          ? <p className="text-sm text-slate-500">{TX('請完成全部四題。','Answer all four questions.',lang)}</p>
+          : <>
+              <p className="text-xs uppercase tracking-wider text-slate-400 mb-1">{TX('建議組織模式','Recommended operating model',lang)}</p>
+              <p className="font-serif font-bold text-lg text-[#004030] dark:text-[#D8C3A5]">{TX(rec.zh, rec.en, lang)}</p>
+              <p className="text-sm mt-2 text-slate-600 dark:text-slate-300 leading-relaxed">{TX(rec.dz, rec.de, lang)}</p>
+            </>}
+      </div>
+    </LabShell>
+  );
+};
+
+/* ============ Dictionary ============ */
+const dict = {
+zh: {
+  brand: "FDE",
+  title: "企業 AI 落地知識庫",
+  subtitle: "Forward Deployed Engineer：從業務診斷到生產上線的技術交付",
+  nav_modules: "單元目錄", nav_prev: "上一單元", nav_next: "下一單元", nav_home: "首頁",
+  key_terms: "關鍵專有名詞", flip_prompt: "點擊翻轉",
+  flip_status: "已讀 {read} / 已顯示 {shown} / 總計 {total}",
+  flip_next: "下一組", flip_retry: "重新開始",
+  audio_read: "語音導覽",
+  quiz_title: "模組知識檢定",
+  quiz_status: "答對 {correct} / 已答 {answered} / 總計 {total}",
+  quiz_next: "下一組", quiz_retry: "重新測驗", submit: "提交答案",
+  score: "得分", correct: "正確", incorrect: "錯誤", explanation: "解析",
+  overview_label: "Overview 概述",
+  highlights_label: "Highlights 重點",
+  deep_dive_label: "Deep Dive 深入解析",
+  wrapup_label: "Wrap-up 總結",
+
+  analytics_title: "學習歷程分析",
+  analytics_desc: "本頁彙整您在各模組的停留時間、互動點擊、學習卡使用與測驗表現，並提供弱點分析與 CSV 匯出。所有資料僅儲存於您自己的瀏覽器。",
+  analytics_form_title: "學習者基本資料",
+  analytics_group: "組別", analytics_group_select: "請選擇", analytics_dept: "系級",
+  analytics_dept_ph: "例：IBS3",
+  analytics_id: "學號", analytics_id_ph: "例：113212599",
+  analytics_name_en: "英文姓名", analytics_name_en_ph: "例：Shihmin Lo",
+  analytics_name_zh: "中文姓名", analytics_name_zh_ph: "例：王阿吉",
+  analytics_export_csv: "匯出 CSV 歷程記錄",
+  analytics_fill_required: "請填寫完整資訊以解鎖匯出",
+  analytics_refresh_prompt: "是否刷新紀錄儲存？",
+  group_options: ["G1","G2","G3","G4","G5","G6","G7","G8","G9","G10","G11","G12","Others"],
+  analytics_total_time: "總學習時間", analytics_total_clicks: "總互動點擊",
+  analytics_overall_acc: "總體測驗答對率", analytics_card_usage: "學習卡使用率",
+  analytics_module: "模組", analytics_time: "停留時間",
+  analytics_clicks: "點擊次數", analytics_acc: "答對率",
+  analytics_correct_ans_total: "答對 / 已填答 / 總題數",
+  analytics_cards_read_total: "已讀 / 總卡數",
+  analytics_no_data: "尚未測驗", analytics_sec: "秒", analytics_times: "次",
+  analytics_progress_title: "整體學習進度",
+  analytics_progress_visited: "已瀏覽", analytics_progress_not_visited: "未瀏覽",
+  analytics_progress_quiz_done: "已測驗",
+  analytics_wp_title: "弱點分析與複習建議",
+  analytics_wp_incorrect: "答錯題目：",
+  analytics_wp_goto: "→ 前往複習此模組",
+  analytics_wp_allpass: "所有已測驗模組答對率均達 75% 以上，表現優異！",
+  analytics_wp_saved: "學習歷程已自動儲存於本機瀏覽器",
+  analytics_wp_clear: "🗑 清除歷程",
+  analytics_wp_clear_confirm: "確定要清除所有學習歷程資料嗎？此操作無法復原。",
+  analytics_wp_tts_intro: "以下是您的弱點分析。",
+  analytics_wp_tts_module: "模組：{name}，答對率 {acc}%，建議複習。",
+  analytics_wp_tts_allpass: "恭喜！所有已測驗模組答對率均達 75% 以上。",
+
+  m0_nav: "0. 執行概要",
+  m0_title: "執行概要",
+  m0_intro: "Forward Deployed Engineer（FDE，前進部署工程師）是直接進入企業業務與技術現場，將 AI 模型、代理系統與既有資料、工具、權限及工作流程整合，並負責從問題診斷、系統建置、正式上線到效益驗證的技術交付者。企業 AI 的主要瓶頸，正逐漸從「模型是否足夠強」擴展為「能否安全、穩定、可衡量地嵌入既有流程」。不過，「模型競爭已經結束」這類說法過於武斷；較準確的判斷是：模型能力不再是企業導入 AI 的唯一瓶頸。FDE 不等於 Prompt Engineer、專案經理、解決方案架構師或技術業務。其核心是能在真實企業環境中理解問題、撰寫生產級程式、整合既有系統、完成上線，並讓企業團隊能夠接手維運與擴充。本課程以六個學習模組，帶您從角色定義、五層問題、標準工作流程、能力與組織模式，一路走到臺灣製造業的分層建議與證據等級管理，最後以互動實驗室驗證您的判斷力。",
+  m0_why: "為什麼 FDE 值得現在理解？",
+  m0_why_desc: "多數企業已經買得到最強的模型，卻仍然做不出可持續運作的 AI 系統。差距不在模型，而在資料權限、系統接口、流程重設與組織信任。FDE 正是把這段距離走完的人；理解這個角色，等於理解企業 AI 為什麼卡住、以及該由誰來解。",
+  m0_modules: [
+    { num: "01", title: "角色定義與職務邊界", desc: "FDE 的八項核心職責，以及與研究員、軟體工程師、架構師、技術業務、專案經理的差異。" },
+    { num: "02", title: "企業 AI 導入的五層問題", desc: "模型、資料、系統、流程、組織五層瓶頸，以及製造業特有的 IT 與 OT 邊界。" },
+    { num: "03", title: "FDE 標準工作流程", desc: "從業務診斷、價值排序、資料盤點、可行性驗證到生產建置、治理審查、上線與交接的八個步驟。" },
+    { num: "04", title: "能力模型與組織模式", desc: "六大能力領域，以及供應商主導、企業內部主導與混合型三種組織安排的取捨。" },
+    { num: "05", title: "臺灣分層建議與人才培養", desc: "哪一層該外包、哪一層必須自己掌握，以及跨學科的人才培養路徑與課程成果。" },
+    { num: "06", title: "證據等級與決策檢核", desc: "A 到 D 四級證據管理，避免把第三方估計寫成全市場事實；以及十項決策檢核。" }
+  ],
+  m0_stats: [
+    { val: "5", label: "導入瓶頸層次" },
+    { val: "8", label: "標準交付步驟" },
+    { val: "6", label: "核心能力領域" },
+    { val: "4", label: "證據等級" }
+  ],
+  m0_start: "開始學習 →",
+
+  m1_nav: "1. 角色定義與職務邊界",
+  m1_title: "角色定義與職務邊界",
+  m1_overview: "FDE 是把 AI 從「能展示」推到「能營運」的人。他同時承擔工程實作、業務理解與導入成果，交付的終點不是簡報，而是企業能自行維運與延伸的系統。",
+  m1_highlights: ["前進部署工程師","生產級交付","現場協作","技術移轉","成效負責"],
+  m1_p1: "FDE 的職責可以拆成八項：與業務主管、資訊團隊、現場作業人員共同確認問題；把模糊的 AI 構想轉化為可驗證的使用情境；盤點資料來源、系統接口、權限、法規與資安限制；建置 LLM、RAG、代理系統或其他 AI 應用；將 AI 串接至 ERP、MES、CRM、資料庫、API 或工業控制環境；建立評估、監控、審計、人工覆核與故障處理機制；衡量正式上線後的採用率、任務完成率、成本與營運效益；最後把可重複使用的元件、流程與文件交接給企業內部團隊。",
+  m1_p2: "判斷一個人是不是 FDE，最簡單的方法是問：這套系統上線半年後如果壞了，是誰的責任？",
+  m1_p3: "與相近職務的差異可以逐一對照。AI 研究員專注模型、演算法與研究成果，不一定負責企業現場整合與長期維運；軟體工程師專注軟體產品與系統開發，不一定負責客戶現場、業務流程與導入成效；解決方案架構師負責技術方案、架構與產品選型，但通常較少直接撰寫完整的生產系統；技術業務負責技術說明、售前協作與客戶關係，通常不承擔完整建置與上線責任；專案經理負責範圍、時程、資源與風險管理，不一定具備足夠的程式與系統整合能力。",
+  m1_p4: "這些角色都不可或缺，差別在責任的終點。FDE 的獨特之處，是同時承擔工程、業務理解與導入結果三件事——他不能說「模型沒問題，是流程的錯」，也不能說「需求給我我就做」。當採用率低、成本超支或系統被停用時，FDE 是那個必須回到現場重新診斷的人。",
+  m1_wrapup: "FDE 不是一個更酷的職稱，而是一種責任結構的重新分配：把「模型能不能用」與「企業能不能用」綁在同一個人身上。理解這一點，才能正確設計職缺、KPI 與交接條件；也才能判斷一個團隊究竟是在做 PoC 展示，還是真的在做企業級交付。",
+  m1_terms: [
+    { front: "Forward Deployed Engineer (FDE)", back: "直接進入企業現場，負責從問題診斷、系統建置、上線到效益驗證的技術交付者。" },
+    { front: "生產級交付 Production-grade delivery", back: "具備測試、評估、權限、審計、監控、版本控管與回溯機制，能長期穩定運行的系統交付。" },
+    { front: "技術移轉 Technology transfer", back: "把可重複使用的元件、流程與文件交給企業內部團隊，使其能接手維運與擴充。" },
+    { front: "使用情境 Use case", back: "由模糊的 AI 構想轉化而成、具備明確輸入輸出與成功指標的可驗證工作任務。" },
+    { front: "採用率 Adoption rate", back: "上線後使用者是否持續使用的比例，是判斷交付成敗的第一線指標。" },
+    { front: "人工覆核 Human review", back: "在高風險決策前保留人員檢查與否決的機制，是 AI 系統可上線的前提之一。" }
+  ],
+  m1_q: [
+    { q: "下列何者最能區分 FDE 與解決方案架構師？", opts: ["FDE 通常直接撰寫並交付完整的生產系統","FDE 只負責簡報與架構圖","FDE 不需要理解業務流程","FDE 專注於模型演算法研究"], ans: _A0, exp: "解決方案架構師負責技術方案與選型，通常較少直接撰寫完整生產系統；FDE 則承擔實作與上線。" },
+    { q: "FDE 的交付終點應該是什麼？", opts: ["完成一場成功的展示","企業能穩定使用並自行延伸","模型準確率達到最高","取得下一期預算"], ans: _A1, exp: "知識庫明確指出：交付終點不是「展示完成」，而是「企業能穩定使用並自行延伸」。" },
+    { q: "以下哪一項不屬於 FDE 的核心職責？", opts: ["盤點資料來源與權限限制","建立監控、審計與故障處理機制","發表新的模型架構論文","衡量上線後的採用率與營運效益"], ans: _A2, exp: "發表模型架構研究屬於 AI 研究員的範疇，不是 FDE 的核心職責。" },
+    { q: "為什麼說 FDE 不等於專案經理？", opts: ["專案經理不需要與客戶溝通","FDE 不需管理時程","專案經理不一定具備足夠的程式與系統整合能力","FDE 不承擔導入成果"], ans: _A2, exp: "專案經理負責範圍、時程、資源與風險，但不一定具備撰寫生產系統與整合既有系統的能力。" },
+    { q: "把模糊的 AI 構想轉為可驗證使用情境，主要目的是？", opts: ["讓提案看起來更專業","建立明確的輸入輸出與成功指標","減少與業務單位的溝通","加快模型訓練速度"], ans: _A1, exp: "可驗證的使用情境必須有明確的輸入、輸出與可衡量的成功條件，否則無法判斷交付是否成功。" },
+    { q: "下列哪一項最能作為「交付成功」的第一線指標？", opts: ["模型參數量","上線後的持續採用率","簡報頁數","供應商投入的人月數"], ans: _A1, exp: "使用者是否持續使用，是判斷 AI 是否真正嵌入工作方式最直接的訊號。" }
+  ],
+
+  m2_nav: "2. 企業 AI 導入的五層問題",
+  m2_title: "企業 AI 導入的五層問題",
+  m2_overview: "企業導入 AI 卡住的地方，很少只在模型。從模型、資料、系統、流程到組織，越往下越難用「換一個更強的模型」解決，也越需要現場整合能力。",
+  m2_highlights: ["模型層","資料層","系統層","流程層","組織層","IT 與 OT"],
+  m2_p1: "模型層的問題是準確度、延遲、成本與模型選擇，FDE 的處理方向是模型評估、路由、成本控制與品質測試。資料層的問題是資料分散、品質不一、權限複雜，處理方向是資料管線、RAG、知識庫與資料治理。系統層的問題是 ERP、MES、CRM、SCADA 或 API 難以整合，處理方向是建立連接層、工具呼叫、事件流程與權限控管。",
+  m2_p2: "流程層的問題是 AI 沒有真正嵌入工作方式，處理方向是工作流程重設、人機協作與例外處理。組織層的問題是使用者不信任、不會使用或無法維運，處理方向是培訓、導入、監控、交接與持續改善。",
+  m2_p3: "在製造業中，FDE 不能只被理解為「懂大型語言模型的軟體工程師」。他還需要理解製程、設備與感測器資料；MES、ERP、SPC、APC、SCADA 等系統；良率、停機、排程、品質與設備維護；工廠網路隔離、OT 資安與人員操作權限；以及設備商、供應商與企業內部之間的資料邊界。這些條件會直接決定一個看似可行的 AI 應用能不能真的上線。",
+  m2_p4: "「模型是大腦、企業系統是手腳」可以作為對高階主管的溝通比喻，但不能取代系統盤點、資料流分析與資安審查。比喻的風險在於它讓人以為只要接上就會動；實際上，多數專案卡在權限審查、網段隔離與資料所有權，而不是卡在模型回答得不夠好。",
+  m2_wrapup: "五層架構的價值在於「先分層、再歸因」。當一個 AI 專案表現不佳時，先問問題落在哪一層，才不會用錯解法——例如把組織層的信任問題，誤當成模型層的準確率問題，於是不斷更換模型卻毫無改善。對製造業而言，IT 與 OT 的邊界更是必須提前處理的前置條件。",
+  m2_terms: [
+    { front: "MES 製造執行系統", back: "Manufacturing Execution System，連結生產排程與現場執行的系統，是製造業 AI 整合的關鍵資料來源之一。" },
+    { front: "SCADA", back: "監控與資料擷取系統，用於監看與控制工廠設備；涉及 OT 網路與資安隔離。" },
+    { front: "OT 資安", back: "Operational Technology security，工廠設備與控制網路的資安治理，通常與 IT 網路實體或邏輯隔離。" },
+    { front: "RAG 檢索增強生成", back: "Retrieval-Augmented Generation，先檢索企業知識再生成回覆，是資料層常見的處理方式。" },
+    { front: "資料治理 Data governance", back: "界定資料來源、所有權、品質、保存期限與使用權限的制度安排。" },
+    { front: "例外處理 Exception handling", back: "當 AI 無法或不該自行決定時，將任務轉交人員處理的設計，屬流程層要件。" },
+    { front: "資料邊界 Data boundary", back: "設備商、供應商與企業內部之間，資料可否流通與流通到什麼程度的界線。" }
+  ],
+  m2_q: [
+    { q: "使用者不信任 AI 輸出、也無人能維運，屬於哪一層問題？", opts: ["模型層","資料層","流程層","組織層"], ans: _A3, exp: "不信任、不會使用、無法維運屬組織層，處理方向是培訓、導入、監控、交接與持續改善。" },
+    { q: "「模型是大腦、企業系統是手腳」這個比喻的正確用法是？", opts: ["可作為溝通比喻，但不能取代系統盤點與資安審查","可以取代資料流分析","證明整合工作不重要","說明模型層是唯一瓶頸"], ans: _A0, exp: "比喻有助溝通，但實際導入仍須完成系統盤點、資料流分析與資安審查。" },
+    { q: "ERP、MES、SCADA 難以整合，屬於哪一層？", opts: ["系統層","模型層","組織層","流程層"], ans: _A0, exp: "系統整合困難屬系統層，處理方向為連接層、工具呼叫、事件流程與權限控管。" },
+    { q: "下列何者是製造業 FDE 必須額外理解的內容？", opts: ["工廠網路隔離與 OT 資安","前端動畫框架","社群行銷投放","字體排印規範"], ans: _A0, exp: "製造業 FDE 需理解製程資料、MES/SCADA、良率停機、廠網隔離與 OT 資安等條件。" },
+    { q: "AI 已上線但同仁仍回到原本做法，最可能是哪一層問題？", opts: ["模型層","流程層","資料層","模型成本"], ans: _A1, exp: "AI 沒有真正嵌入工作方式屬流程層，需重設工作流程與人機協作。" },
+    { q: "五層架構最主要的實務價值是？", opts: ["先分層再歸因，避免用錯解法","證明模型層最重要","取代專案管理","減少資安審查"], ans: _A0, exp: "分層的目的是正確歸因，避免把組織層問題誤判為模型層問題。" }
+  ]
+,
+  m3_nav: "3. FDE 標準工作流程",
+  m3_title: "FDE 標準工作流程",
+  m3_overview: "八個步驟：業務診斷、價值排序、資料與系統盤點、可行性驗證、生產系統建置、安全法遵與治理審查、小規模上線、效益驗證與交接。順序本身就是風險控管。",
+  m3_highlights: ["業務診斷","價值排序","資料盤點","可行性驗證","生產建置","治理審查","小規模上線","效益與交接"],
+  m3_p1: "業務診斷要確認四件事：哪一項工作最耗時或最昂貴、哪些工作高度重複、哪些決策需要大量文件資料或規則、哪些流程允許人工覆核，以及哪些流程涉及高風險決策而不適合直接自動化。價值排序則要求每一個候選案例至少從四個面向評分：商業價值、技術可行性、風險可控性與擴張潛力。",
+  m3_p2: "資料與系統盤點至少應記錄資料來源、所有權與使用目的；資料品質、更新頻率與保存期限；ERP、MES、CRM、SCADA、資料庫與 API；身分驗證、角色權限與審計需求；資料駐留、個資、產業法規與合約限制；以及系統延遲、可用性、備援與維運責任。這一步做得潦草，後面每一步都會回頭付出代價。",
+  m3_p3: "PoC 不應只展示「模型回答得好不好」，還應驗證準確率與任務完成率、幻覺率與錯誤類型、延遲與單次成本與整體營運成本、例外處理與人工覆核比例，以及對既有系統、資料與作業流程的影響。生產系統建置則包括 API 與資料連接、提示設計與工具呼叫與代理工作流程、測試資料集與評估程序、權限審計日誌與監控、版本控管部署程序與回溯機制、故障處理人工接管與災難復原。",
+  m3_p4: "上線後應確認使用者是否持續使用、是否真的節省時間或降低錯誤、是否改善產能品質收入或客戶服務、維運成本是否低於可量化效益，以及企業內部是否具備接手修改與擴充的能力。這五個問題若有任何一個答不出來，代表這個專案還沒有真正完成。",
+  m3_wrapup: "這八個步驟的價值不在於流程本身有多精緻，而在於它強迫團隊在投入工程資源之前，先把「值不值得做」與「做不做得起來」講清楚。實務上最常見的失敗，是跳過價值排序與資料盤點，直接從 PoC 開始——結果在生產建置階段才發現資料拿不到、權限過不了、流程沒人願意改。",
+  m3_terms: [
+    { front: "PoC 可行性驗證", back: "Proof of Concept，驗證準確率、幻覺率、延遲成本、例外比例與對既有系統影響的階段，非僅展示模型回答。" },
+    { front: "價值排序 Prioritisation", back: "以商業價值、技術可行性、風險可控性與擴張潛力四面向為候選案例評分排序。" },
+    { front: "資料駐留 Data residency", back: "資料必須存放在特定地理或法域範圍內的要求，常見於個資與產業法規。" },
+    { front: "回溯機制 Rollback", back: "在系統出錯時退回前一個穩定版本的部署設計，是生產級系統的必要條件。" },
+    { front: "評估集 Evaluation set", back: "用於量測系統品質的測試資料與評分程序，交接時必須留在企業內部。" },
+    { front: "幻覺率 Hallucination rate", back: "模型產生看似合理但不正確內容的比例，PoC 階段必須量測而非忽略。" },
+    { front: "災難復原 Disaster recovery", back: "系統重大故障時恢復服務與資料的程序與備援設計。" }
+  ],
+  m3_q: [
+    { q: "PoC 階段除了模型回答品質，最應該一併驗證什麼？", opts: ["幻覺率、延遲成本與例外覆核比例","簡報美觀程度","團隊人數","供應商知名度"], ans: _A0, exp: "PoC 應驗證準確率、幻覺率、延遲與成本、例外處理比例，以及對既有系統與流程的影響。" },
+    { q: "價值排序的四個面向是？", opts: ["商業價值、技術可行性、風險可控性、擴張潛力","速度、成本、美觀、創意","模型、資料、系統、流程","人力、預算、時程、範圍"], ans: _A0, exp: "每個候選案例至少應從這四個面向評分。" },
+    { q: "資料與系統盤點若草率進行，最可能的後果是？", opts: ["後續每一步都回頭付出代價","模型準確率自動下降","專案時程自動縮短","不影響上線"], ans: _A0, exp: "權限、法規、接口與資料品質問題若未及早發現，會在生產建置階段造成重工。" },
+    { q: "下列何者屬於「安全、法遵與治理審查」的內容？", opts: ["個資、法規與合約限制的檢視","調整字體大小","增加簡報頁數","更換雲端供應商標誌"], ans: _A0, exp: "治理審查包含資安審查、個資法規與合約限制、權限控管與審計軌跡。" },
+    { q: "上線後判斷專案是否真正完成的關鍵之一是？", opts: ["企業內部是否具備接手、修改與擴充能力","是否登上新聞","是否使用最新模型","是否有專屬品牌名稱"], ans: _A0, exp: "若企業無法接手維運與擴充，交付並未真正完成。" },
+    { q: "實務上最常見的流程失敗是？", opts: ["跳過價值排序與資料盤點直接做 PoC","過度重視業務診斷","太早交接文件","太快完成治理審查"], ans: _A0, exp: "跳過前置步驟會導致在生產階段才發現資料、權限與流程阻礙。" }
+  ],
+
+  m4_nav: "4. 能力模型與組織模式",
+  m4_title: "能力模型與組織模式",
+  m4_overview: "FDE 的能力橫跨軟體工程、AI 工程、系統整合、產業理解、交付管理與生產治理六大領域；組織上則有供應商主導、企業內部主導與混合型三種安排。",
+  m4_highlights: ["六大能力","供應商主導","內部主導","混合型","技術移轉","供應商鎖定"],
+  m4_p1: "六大能力領域分別是：軟體工程（Python、JavaScript、API、資料庫、雲端、測試與部署）；AI 工程（LLM、RAG、代理系統、評估、模型路由與成本管理）；系統整合（ERP、MES、CRM、資料平台、身分驗證與既有系統）；產業理解（製造、金融、醫療、零售或公共部門的實務流程）；交付管理（需求界定、範圍控制、排程、風險與利害關係人協作）；生產治理（資安、法遵、監控、審計、維運與事故處理）。",
+  m4_p2: "「Vibe Coding」可以描述快速產生程式雛形的方式，但不應被當成正式能力指標；正式能力應是能快速建立雛形，並透過測試、審查、版本控管與生產級工程標準完成可靠交付。",
+  m4_p3: "組織模式方面，供應商主導是由 AWS、Microsoft、Google、OpenAI 或顧問公司派員進場，適合初次導入、企業能力不足、需要快速建立示範案例的情境，主要風險是供應商鎖定、企業知識未留下、外部人員離場後無法維運。企業內部主導則是自行建立 FDE 或 AI 導入團隊，適合 AI 高度涉及核心製程、需要長期累積領域知識或需要跨廠區擴張的情境，主要風險是招募困難、建置時間較長、需要高階主管支持與跨部門協調。",
+  m4_p4: "混合型由外部 FDE 負責加速，內部團隊負責接手、治理與擴張。對大型製造業與金融業而言，這通常是較穩健的長期模式：外部 FDE 負責架構、加速與技術移轉，內部 FDE 負責流程、資料、治理與長期維運，業務部門對需求、採用與效益負責，資安法遵單位負責風險、權限與審查。",
+  m4_wrapup: "選擇組織模式的關鍵不是「誰比較厲害」，而是「知識最後留在哪裡」。供應商主導能買到速度，卻可能買不到能力；內部主導能累積能力，但需要時間與高階支持。混合型之所以穩健，是因為它把速度與所有權分開處理——外部負責讓事情先動起來，內部負責讓事情能一直動下去。",
+  m4_terms: [
+    { front: "供應商鎖定 Vendor lock-in", back: "過度依賴單一供應商的技術、資料格式或人力，導致轉換成本高昂、議價能力下降。" },
+    { front: "模型路由 Model routing", back: "依任務難度與成本，將請求分派至不同模型的機制，屬 AI 工程與成本管理能力。" },
+    { front: "混合型組織模式 Hybrid model", back: "外部 FDE 負責架構、加速與技術移轉，內部 FDE 負責流程、資料、治理與長期維運。" },
+    { front: "生產治理 Production governance", back: "涵蓋資安、法遵、監控、審計、維運與事故處理的制度與工程實作。" },
+    { front: "Vibe Coding", back: "以自然語言快速產生程式雛形的做法；可描述工作方式，但不應作為正式能力指標。" },
+    { front: "利害關係人協作 Stakeholder alignment", back: "在業務、資訊、現場、資安與法遵之間取得共識與決策的能力，屬交付管理範疇。" }
+  ],
+  m4_q: [
+    { q: "關於「Vibe Coding」，下列敘述何者較為正確？", opts: ["可描述快速產生雛形的方式，但不應作為正式能力指標","是 FDE 最重要的能力指標","可取代測試與版本控管","代表不需要工程標準"], ans: _A0, exp: "正式能力應是快速建立雛形，並透過測試、審查、版控與生產級工程標準完成可靠交付。" },
+    { q: "供應商主導模式的主要風險是？", opts: ["供應商鎖定與企業知識未留下","模型準確率必然下降","一定違反個資法","無法建立示範案例"], ans: _A0, exp: "外部人員離場後企業無法維運，是供應商主導最典型的風險。" },
+    { q: "混合型模式中，內部 FDE 主要負責什麼？", opts: ["流程、資料、治理與長期維運","架構設計與技術移轉","採購談判","模型預訓練"], ans: _A0, exp: "外部負責架構、加速與技轉；內部負責流程、資料、治理與長期維運。" },
+    { q: "下列何者屬於「系統整合」能力領域？", opts: ["ERP、MES、CRM 與身分驗證的串接","模型微調演算法","財務報表編製","品牌視覺設計"], ans: _A0, exp: "系統整合涵蓋 ERP、MES、CRM、資料平台、身分驗證與既有系統。" },
+    { q: "企業內部主導模式最適合的情境是？", opts: ["AI 高度涉及核心製程並需跨廠區擴張","只想快速做一個展示","完全沒有高階支持","只有單一部門短期需求"], ans: _A0, exp: "涉及核心製程、需長期累積領域知識或跨廠擴張時，內部主導較合適。" },
+    { q: "選擇組織模式時最關鍵的判準是？", opts: ["知識最後留在哪裡","供應商的品牌知名度","團隊人數多寡","是否使用最新模型"], ans: _A0, exp: "速度可以外購，能力必須內生；模式選擇的核心是知識與所有權的歸屬。" }
+  ]
+,
+  m5_nav: "5. 臺灣分層建議與人才培養",
+  m5_title: "臺灣分層建議與人才培養",
+  m5_overview: "不宜在「全部自行培養」與「全部依賴雲端供應商」之間二選一。較合理的做法是分層管理：哪一層可以外包、哪一層必須自己掌握，取決於知識是否構成長期競爭力。",
+  m5_highlights: ["分層主導","核心製程知識","OT 整合","跨學科培養","真實場域交付"],
+  m5_p1: "分層建議如下：基礎模型與雲端平台由外部供應商與企業共同評估；核心資料與製程知識必須由企業內部掌握；初期架構與示範案例可採用外部 FDE；生產流程與 OT 整合由企業內部工程團隊主導；資安、法遵與權限由企業內部治理單位主導；多廠區、多部門擴張由內部 FDE 或 AI 平台團隊主導。",
+  m5_p2: "對半導體與電子製造業，應優先培養能同時理解三件事的人才：AI 與軟體工程；製程、設備與工廠資料；生產管理、資安治理與投資效益。這三者缺一，導入就會在某一層卡住——只懂 AI 的人做不出能上線的系統，只懂製程的人無法評估模型風險，只懂管理的人無法判斷技術可行性。",
+  m5_p3: "目前不宜期待單一系所完整培養 FDE。較可行的是組合式路徑：工程基礎、AI 與資料能力、產業流程、系統整合、企業實習，最後是真實場域交付。可結合的學科包括資工與資管（軟體、資料、雲端與 AI 系統）、電機與機械（OT、設備、自動化與控制）、工業工程（流程、排程、品質與最佳化）、企管與工管（商業流程、投資報酬率與變革管理）、資安與法律（權限、合規、審計與風險），以及 EMBA 與產業專班（跨部門溝通與高階決策）。",
+  m5_p4: "建議課程成果應包含十項：訪談企業使用者、描述現有工作流程、盤點資料與權限、建立 AI 原型、串接真實 API 或資料庫、設計評估指標、完成資安與風險審查、進行使用者測試、估算成本與效益，以及完成交接與維運文件。這十項的共同特徵是：都需要真實的企業場域，無法只靠課堂作業完成。",
+  m5_wrapup: "臺灣製造業的優勢在於製程知識與現場紀律，這正是外部供應商最難複製的部分；相對地，模型與雲端平台則是可以外購的商品。分層管理的邏輯，就是把不可替代的留在內部、可替代的交給市場。教育端的任務，則是讓學生在畢業前至少完整走過一次「從訪談到交接」的真實交付循環。",
+  m5_terms: [
+    { front: "分層主導 Layered ownership", back: "依知識是否構成長期競爭力，決定各層由外部供應商或企業內部主導的管理方式。" },
+    { front: "核心製程知識 Core process knowledge", back: "企業長期累積、外部難以複製的製造與營運知識，應由內部掌握。" },
+    { front: "IT／OT 整合", back: "資訊系統與工廠控制系統之間的資料與流程串接，涉及網段隔離與 OT 資安。" },
+    { front: "真實場域交付 Field delivery", back: "在真實企業環境完成從需求訪談到維運交接的完整循環，是 FDE 培養的關鍵一步。" },
+    { front: "變革管理 Change management", back: "協助組織接受新工作方式的規劃與溝通，屬企管與工管可貢獻的能力。" },
+    { front: "AI 平台團隊 AI platform team", back: "負責跨部門與跨廠區複製與擴張 AI 應用的內部團隊。" }
+  ],
+  m5_q: [
+    { q: "依分層建議，核心資料與製程知識應由誰掌握？", opts: ["企業內部","外部雲端供應商","顧問公司","設備商"], ans: _A0, exp: "核心資料與製程知識是長期競爭力來源，必須由企業內部掌握。" },
+    { q: "下列哪一層最適合採用外部 FDE？", opts: ["初期架構與示範案例","資安法遵與權限","核心製程知識","多廠區擴張"], ans: _A0, exp: "初期架構與示範案例可借助外部 FDE 加速，其餘層級應以內部主導為原則。" },
+    { q: "半導體與電子製造業應優先培養的人才特質是？", opts: ["同時理解 AI 工程、製程設備資料與生產管理治理","只精通單一深度學習架構","只熟悉簡報與提案","只懂財務分析"], ans: _A0, exp: "三者缺一，導入就會在某一層卡住。" },
+    { q: "關於 FDE 人才培養，較合理的判斷是？", opts: ["不宜期待單一系所完整培養，應採組合式路徑","應新設單一系所獨力培養","只需增加 Prompt 課程","只需加強英文能力"], ans: _A0, exp: "應結合工程基礎、AI 與資料、產業流程、系統整合、企業實習與真實場域交付。" },
+    { q: "建議課程成果十項的共同特徵是？", opts: ["都需要真實企業場域，無法只靠課堂完成","都可以線上自習完成","都不需要與人互動","都只需要程式能力"], ans: _A0, exp: "從訪談、盤點到交接文件，均須在真實場域中完成。" },
+    { q: "分層管理的核心邏輯是？", opts: ["不可替代的留在內部，可替代的交給市場","一律自行建置","一律外包","以價格為唯一考量"], ans: _A0, exp: "製程知識難以複製應內部掌握；模型與雲端平台屬可外購商品。" }
+  ],
+
+  m6_nav: "6. 證據等級與決策檢核",
+  m6_title: "證據等級與決策檢核",
+  m6_overview: "談 FDE 最容易犯的錯，是把獵才報告的估計值寫成全市場統計。用 A 到 D 四級管理證據，可以同時保住論述的說服力與可信度。",
+  m6_highlights: ["官方證實","勿擴大解讀","第三方估計","不宜採用","決策檢核表"],
+  m6_p1: "A 級為已有官方資料支持：OpenAI 使用 FDE 協助企業建立生產系統、OpenAI 成立 Deployment Company 且初始投資超過 40 億美元、OpenAI 收購 Tomoro 取得約 150 名 FDE 與部署專家、AWS 建立 FDE 組織並投入 10 億美元、Microsoft 將 FDE 納入 Agent Factory 支援模式、Google Cloud 招募生成式 AI FDE。",
+  m6_p2: "B 級是有來源但不能擴大解讀：AWS 部分專案可在 45 天內上線（有官方案例，但不是所有企業專案的保證時程）；企業 AI 瓶頸逐漸轉向整合與部署（多家公司策略方向支持，屬產業歸納）；FDE 需求快速增加（招聘資料支持，但職稱分類尚未統一）；大型企業開始建立內部 FDE 團隊（有獵才調查支持，需檢視樣本與問卷方法）。",
+  m6_p3: "C 級應標註為第三方估計，不可直接寫成全市場確定事實：美國有 1.7 萬名 FDE、資深 FDE 年總薪酬中位數為 48.5 萬美元、FDE 職缺需求成長 729% 或 800%、70% 大型企業正在建立或規劃內部 FDE 團隊、95% AI 專案沒有產生損益表效益。這些數字可能來自獵才公司、招聘平台或特定研究樣本；引用時應同步說明資料來源、樣本範圍、職稱定義，以及 total compensation 是否包含股權、獎金及簽約金。",
+  m6_p4: "D 級為不宜直接採用的說法，包括「2026 年模型軍備競賽已經結束」、「FDE 是 2026 年最尊貴的科技職缺」、「一名 FDE 在 45 天內必然創造數億或數十億元效益」、「FDE 是解決 IT 與 OT 衝突的完美角色」、「所有大型企業都需要將 FDE 團隊擴張十倍」。建議改寫為：企業 AI 的競爭焦點正從單純取得模型能力，轉向能否把模型安全、穩定、可衡量地嵌入既有流程；FDE 是完成這段整合的重要角色，但人才數量、薪酬、需求成長率與交付週期，均應依來源與樣本範圍加以限定。",
+  m6_wrapup: "證據等級不是學術潔癖，而是實務風險管理。當一份提案把 C 級數字寫成事實，最先受損的不是學術嚴謹，而是提案人在董事會的信用。十項決策檢核表的作用類似：任何一項答不出來，就代表尚未具備啟動正式生產專案的條件——這比任何精美的簡報都更能保護專案。",
+  m6_terms: [
+    { front: "證據等級 Evidence grading", back: "依來源可靠度將主張分為 A 官方證實、B 不可擴大解讀、C 第三方估計、D 不宜採用四級。" },
+    { front: "Total compensation", back: "年總薪酬，可能包含底薪、獎金、股權與簽約金；引用薪酬數字時必須說明包含範圍。" },
+    { front: "樣本界定 Sample definition", back: "研究對象的範圍、篩選條件與職稱定義；缺少界定的數字不可視為全市場統計。" },
+    { front: "產業歸納 Industry inference", back: "由多家公司策略方向推得的判斷，具參考價值但不等同統計事實。" },
+    { front: "決策檢核表 Decision checklist", back: "啟動正式生產專案前應逐項回答的十個問題，任一項無法回答即代表條件未備。" },
+    { front: "總成本 Total cost of ownership", back: "含模型使用費、整合、維運、監控與人力的整體成本，不可只計算模型呼叫費用。" }
+  ],
+  m6_q: [
+    { q: "「美國有 1.7 萬名 FDE」應歸為哪一級證據？", opts: ["A 官方證實","B 有來源但勿擴大解讀","C 第三方估計，須標註","D 不宜採用"], ans: _A2, exp: "此類數字多來自獵才公司或招聘平台，須標註來源、樣本範圍與職稱定義。" },
+    { q: "「AWS 部分專案可在 45 天內上線」的正確用法是？", opts: ["視為所有專案的保證時程","標註為官方案例，但非通用保證","直接刪除不引用","改寫為 45 分鐘"], ans: _A1, exp: "有 AWS 官方案例支持，但不能推論為所有企業專案的保證時程。" },
+    { q: "下列何者屬於不宜直接採用的說法？", opts: ["FDE 是解決 IT 與 OT 衝突的完美角色","FDE 需理解製程與設備資料","治理審查應包含個資法規","PoC 應量測幻覺率"], ans: _A0, exp: "「完美角色」屬價值判斷且過於武斷，應改寫為有條件的敘述。" },
+    { q: "引用薪酬數字時必須同步說明什麼？", opts: ["是否包含股權、獎金與簽約金","撰稿者的職稱","報告的頁數","公司的成立年份"], ans: _A0, exp: "total compensation 的組成差異極大，未說明範圍等同誤導。" },
+    { q: "決策檢核表中任一項無法回答，代表？", opts: ["尚未具備啟動正式生產專案的條件","可以先上線再補","應更換模型供應商","應增加預算"], ans: _A0, exp: "檢核表是啟動生產專案的最低條件，缺一即不宜啟動。" },
+    { q: "衡量 AI 專案成本時，正確做法是？", opts: ["衡量總成本，而非只看模型使用費","只計算 token 費用","只計算硬體採購","只計算顧問費"], ans: _A0, exp: "總成本應包含整合、維運、監控與人力，而非僅模型呼叫費用。" }
+  ],
+
+  mlab_nav: "7. 互動實驗室",
+  mlab_title: "互動實驗室",
+  mlab_desc: "五件互動工具，把前六個模組的判準轉為可操作的決策練習。所有計算皆在您的瀏覽器本機執行，不會上傳任何資料。",
+  mlab_labs: [
+    { title: "使用情境價值排序計算機", desc: "以商業價值、技術可行性、風險可控性與擴張潛力四面向加權評分，判斷一個 AI 使用情境是否值得投入。" },
+    { title: "生產就緒度檢核儀表", desc: "以十項決策檢核表計算就緒百分比，區分原型階段、試點可行與生產就緒三種狀態。" },
+    { title: "五層問題診斷器", desc: "勾選您實際遇到的症狀，判斷瓶頸主要落在模型、資料、系統、流程或組織哪一層，並取得對應處理方向。" },
+    { title: "證據等級分類練習", desc: "將八則關於 FDE 的敘述分類為 A、B、C、D 四級證據，練習避免把第三方估計寫成全市場事實。" },
+    { title: "組織模式選擇器", desc: "回答四個問題，取得供應商主導、企業內部主導或混合型的建議與理由。" }
+  ],
+
+  mres_nav: "8. 外部學習資源",
+  mres_title: "外部學習資源",
+  mres_desc: "官方來源可直接引用；第三方市場資料應視為市場情報或估計，並避免在沒有原始研究、方法說明與樣本界定的情況下，改寫成全市場統計。",
+  mres_groups: [
+    { title: "官方來源 Official sources", items: [
+      { label: "OpenAI：OpenAI launches the OpenAI Deployment Company", url: "https://openai.com/index/openai-launches-the-deployment-company/", desc: "Deployment Company 成立公告，含投資規模說明。" },
+      { label: "OpenAI：Forward Deployed Engineer 職缺", url: "https://openai.com/careers/forward-deployed-engineer-%28fde%29-sf-san-francisco/", desc: "官方 FDE 職務說明，可對照職責與能力需求。" },
+      { label: "OpenAI Help Center：Presence 部署流程", url: "https://help.openai.com/en/articles/20001405", desc: "企業部署流程的官方說明文件。" },
+      { label: "AWS：Beyond pilots — A proven framework for scaling AI to production", url: "https://aws.amazon.com/blogs/machine-learning/beyond-pilots-a-proven-framework-for-scaling-ai-to-production/", desc: "從試點走向生產的架構與案例。" },
+      { label: "AWS Partner Network：Introducing Forward Deployed Engineering for Partners", url: "https://aws.amazon.com/blogs/apn/introducing-forward-deployed-engineering-for-partners-winning-the-future-of-enterprise-ai/", desc: "AWS FDE 組織與夥伴模式說明。" },
+      { label: "Microsoft：Agent Factory 白皮書（2026 年 2 月）", url: "https://cdn-dynmedia-1.microsoft.com/is/content/microsoftcorp/microsoft/bade/documents/products-and-services/en-us/ai/The-Microsoft-Agent-Factory-white-paper-Feb-2026.pdf", desc: "將 FDE 納入代理系統支援模式的白皮書。" },
+      { label: "Google Cloud：Forward Deployed Engineer III, Generative AI", url: "https://www.google.com/about/careers/applications/jobs/results/127965694384841414-forward-deployed-engineer-iii-generative-ai-google-cloud", desc: "Google Cloud 官方 FDE 職缺頁面。" }
+    ]},
+    { title: "第三方市場資料 Third-party market data", items: [
+      { label: "Christian & Timbers：Why Forward Deployed Engineers Are the Hottest Job in 2026", url: "https://www.christianandtimbers.com/insights/why-forward-deployed-engineers-are-the-hottest-job-in-2026", desc: "獵才公司觀點；引用其人數、薪酬與成長率時，應標註為第三方估計並說明樣本與職稱定義。" }
+    ]},
+    { title: "課程與延伸 Course & extension", items: [
+      { label: "Prof. Shihmin Lo — 國立暨南國際大學國際企業學系", url: "https://www.ibs.ncnu.edu.tw/index.php/faculty/tenured-professor/299-smlo", desc: "本教材架構者的教師頁面。" }
+    ]}
+  ],
+
+  date: "Version 2026.08.15",
+  copyright: "For Educational Use Only",
+  architect_label: "Architect:",
+  architect_name: "Prof. Shihmin Lo",
+  architect_url: "https://www.ibs.ncnu.edu.tw/index.php/faculty/tenured-professor/299-smlo"
+},
+en: {
+  brand: "FDE",
+  title: "Enterprise AI Deployment",
+  subtitle: "Forward Deployed Engineer: technical delivery from business diagnosis to production",
+  nav_modules: "Modules", nav_prev: "Previous", nav_next: "Next", nav_home: "Home",
+  key_terms: "Key Terms", flip_prompt: "Click to flip",
+  flip_status: "Read {read} / Shown {shown} / Total {total}",
+  flip_next: "Next", flip_retry: "Restart",
+  audio_read: "Audio guide",
+  quiz_title: "Module Knowledge Check",
+  quiz_status: "Correct {correct} / Answered {answered} / Total {total}",
+  quiz_next: "Next", quiz_retry: "Retry", submit: "Submit",
+  score: "Score", correct: "Correct", incorrect: "Incorrect", explanation: "Explanation",
+  overview_label: "Overview",
+  highlights_label: "Highlights",
+  deep_dive_label: "Deep Dive",
+  wrapup_label: "Wrap-up",
+
+  analytics_title: "Learning Analytics",
+  analytics_desc: "This page consolidates your time on each module, interaction clicks, flashcard usage and quiz performance, with weakness analysis and CSV export. All data stays in your own browser.",
+  analytics_form_title: "Learner Details",
+  analytics_group: "Group", analytics_group_select: "Select", analytics_dept: "Class",
+  analytics_dept_ph: "e.g. IBS3",
+  analytics_id: "Student ID", analytics_id_ph: "e.g. 113212599",
+  analytics_name_en: "English Name", analytics_name_en_ph: "e.g. Shihmin Lo",
+  analytics_name_zh: "Chinese Name", analytics_name_zh_ph: "e.g. 王阿吉",
+  analytics_export_csv: "Export CSV Record",
+  analytics_fill_required: "Complete all fields to unlock export",
+  analytics_refresh_prompt: "Refresh saved records?",
+  group_options: ["G1","G2","G3","G4","G5","G6","G7","G8","G9","G10","G11","G12","Others"],
+  analytics_total_time: "Total Study Time", analytics_total_clicks: "Total Interactions",
+  analytics_overall_acc: "Overall Quiz Accuracy", analytics_card_usage: "Flashcard Usage",
+  analytics_module: "Module", analytics_time: "Time",
+  analytics_clicks: "Clicks", analytics_acc: "Accuracy",
+  analytics_correct_ans_total: "Correct / Answered / Total",
+  analytics_cards_read_total: "Read / Total",
+  analytics_no_data: "Not attempted", analytics_sec: "s", analytics_times: "x",
+  analytics_progress_title: "Overall Progress",
+  analytics_progress_visited: "Visited", analytics_progress_not_visited: "Not visited",
+  analytics_progress_quiz_done: "Quiz done",
+  analytics_wp_title: "Weakness Analysis & Review Plan",
+  analytics_wp_incorrect: "Incorrect items:",
+  analytics_wp_goto: "→ Review this module",
+  analytics_wp_allpass: "All attempted modules are at or above 75% accuracy. Excellent work.",
+  analytics_wp_saved: "Your learning record is saved automatically in this browser",
+  analytics_wp_clear: "🗑 Clear record",
+  analytics_wp_clear_confirm: "Clear all learning records? This cannot be undone.",
+  analytics_wp_tts_intro: "Here is your weakness analysis.",
+  analytics_wp_tts_module: "Module: {name}, accuracy {acc} percent. Review recommended.",
+  analytics_wp_tts_allpass: "Congratulations. All attempted modules are at or above 75% accuracy.",
+
+  m0_nav: "0. Executive Summary",
+  m0_title: "Executive Summary",
+  m0_intro: "A Forward Deployed Engineer (FDE) goes directly into the enterprise, on both the business and technical side, to integrate AI models and agent systems with existing data, tools, permissions and workflows, and owns technical delivery from problem diagnosis through system build and go-live to benefit verification. The primary bottleneck in enterprise AI is shifting from whether the model is strong enough toward whether it can be embedded into existing processes safely, reliably and measurably. That said, claims such as the model race is over are too categorical; the more accurate reading is that model capability is no longer the only bottleneck. An FDE is not a prompt engineer, project manager, solution architect or technical seller. The core is the ability to understand a problem in a real enterprise setting, write production-grade code, integrate existing systems, reach go-live, and leave the client team able to operate and extend the result. Across six learning modules this course moves from role definition, the five layers of friction, the standard workflow, capability and operating models, through to layered recommendations for Taiwanese manufacturers and evidence grading, closing with an interactive lab that tests your judgement.",
+  m0_why: "Why does the FDE role matter now?",
+  m0_why_desc: "Most enterprises can already buy the strongest models, yet still cannot produce AI systems that keep running. The gap is not the model; it is data permissions, system interfaces, workflow redesign and organisational trust. The FDE is the person who closes that gap. Understanding the role means understanding why enterprise AI stalls, and who should unstick it.",
+  m0_modules: [
+    { num: "01", title: "Role & Boundary", desc: "The eight core responsibilities of an FDE, and how the role differs from researcher, software engineer, architect, technical seller and project manager." },
+    { num: "02", title: "Five Layers of Friction", desc: "Model, data, system, process and organisation bottlenecks, plus the IT–OT boundary specific to manufacturing." },
+    { num: "03", title: "Standard Delivery Workflow", desc: "Eight steps from business diagnosis, prioritisation, inventory and validation through build, governance review, pilot and handover." },
+    { num: "04", title: "Capability & Operating Models", desc: "Six capability domains, and the trade-offs between vendor-led, in-house and hybrid organisational arrangements." },
+    { num: "05", title: "Taiwan: Ownership & Talent", desc: "Which layers to outsource, which must stay in-house, plus a cross-disciplinary talent path and required course deliverables." },
+    { num: "06", title: "Evidence & Decision Checklist", desc: "Four-tier evidence grading that prevents third-party estimates being written up as market fact, plus ten decision checks." }
+  ],
+  m0_stats: [
+    { val: "5", label: "Layers of friction" },
+    { val: "8", label: "Delivery steps" },
+    { val: "6", label: "Capability domains" },
+    { val: "4", label: "Evidence tiers" }
+  ],
+  m0_start: "Start learning →",
+
+  m1_nav: "1. Role & Boundary",
+  m1_title: "Role & Boundary",
+  m1_overview: "The FDE is the person who moves AI from demonstrable to operable. The role carries engineering execution, business understanding and deployment outcomes at once, and delivery ends not with a deck but with a system the enterprise can run and extend on its own.",
+  m1_highlights: ["Forward deployment","Production-grade delivery","Field collaboration","Technology transfer","Outcome accountability"],
+  m1_p1: "The responsibilities break into eight items: confirming the problem jointly with business leaders, IT teams and frontline operators; converting a vague AI idea into a verifiable use case; mapping data sources, system interfaces, permissions, regulatory and security constraints; building the LLM, RAG, agent system or other AI application; connecting it to ERP, MES, CRM, databases, APIs or industrial control environments; establishing evaluation, monitoring, audit, human review and failure handling; measuring post-launch adoption, task completion, cost and operational benefit; and finally handing reusable components, processes and documentation to the internal team.",
+  m1_p2: "The simplest test of whether someone is an FDE: if this system breaks six months after go-live, whose responsibility is it?",
+  m1_p3: "The contrast with adjacent roles is instructive. AI researchers focus on models, algorithms and research output, and are not necessarily accountable for field integration or long-run operation. Software engineers focus on products and systems, and are not necessarily accountable for the client site, business process or deployment outcome. Solution architects own technical approach, architecture and product selection, but typically write less of the full production system. Technical sellers handle technical explanation, pre-sales collaboration and client relationships, and typically do not carry full build and go-live responsibility. Project managers own scope, schedule, resource and risk, but do not necessarily have sufficient coding and integration capability.",
+  m1_p4: "All of these roles are necessary; the difference lies in where accountability stops. What is distinctive about the FDE is carrying engineering, business understanding and deployment outcome simultaneously — this person cannot say the model is fine, the process is at fault, nor can they say give me the requirements and I will build it. When adoption is low, cost overruns or the system is switched off, the FDE is the one who has to go back to the floor and re-diagnose.",
+  m1_wrapup: "FDE is not a cooler job title; it is a redistribution of accountability that binds can the model work and can the enterprise use it to the same person. Grasping this is what makes it possible to write a sensible job description, set the right KPIs and define handover conditions — and to judge whether a team is doing PoC theatre or genuine enterprise delivery.",
+  m1_terms: [
+    { front: "Forward Deployed Engineer (FDE)", back: "A technical deliverer embedded in the enterprise, accountable from problem diagnosis through system build and go-live to benefit verification." },
+    { front: "Production-grade delivery", back: "Delivery with testing, evaluation, permissions, audit, monitoring, version control and rollback, able to run reliably over the long term." },
+    { front: "Technology transfer", back: "Handing reusable components, processes and documentation to the internal team so it can operate and extend the system." },
+    { front: "Use case", back: "A verifiable work task, converted from a vague AI idea, with explicit inputs, outputs and success criteria." },
+    { front: "Adoption rate", back: "Whether users keep using the system after launch — the first-line indicator of delivery success or failure." },
+    { front: "Human review", back: "A checkpoint that lets a person inspect and override before a high-risk decision; a precondition for going live." }
+  ],
+  m1_q: [
+    { q: "Which best distinguishes an FDE from a solution architect?", opts: ["The FDE typically writes and delivers the full production system","The FDE only produces decks and architecture diagrams","The FDE need not understand business process","The FDE focuses on model algorithm research"], ans: _A0, exp: "Solution architects own approach and selection but typically write less of the production system; the FDE carries build and go-live." },
+    { q: "Where should FDE delivery end?", opts: ["With a successful demonstration","With the enterprise using and extending the system on its own","With maximum model accuracy","With the next budget approved"], ans: _A1, exp: "The knowledge base is explicit: delivery ends not at demo complete but at the enterprise operating and extending it independently." },
+    { q: "Which is NOT a core FDE responsibility?", opts: ["Mapping data sources and permission constraints","Establishing monitoring, audit and failure handling","Publishing a new model architecture paper","Measuring post-launch adoption and operational benefit"], ans: _A2, exp: "Publishing model architecture research belongs to the AI researcher, not the FDE." },
+    { q: "Why is an FDE not the same as a project manager?", opts: ["Project managers do not talk to clients","FDEs do not manage schedules","Project managers do not necessarily have sufficient coding and integration capability","FDEs do not carry deployment outcomes"], ans: _A2, exp: "Project managers own scope, schedule, resource and risk, but not necessarily the ability to write and integrate production systems." },
+    { q: "The main purpose of converting a vague AI idea into a verifiable use case is to:", opts: ["Make the proposal look more professional","Establish explicit inputs, outputs and success criteria","Reduce communication with the business","Speed up model training"], ans: _A1, exp: "Without explicit inputs, outputs and measurable success conditions, delivery success cannot be judged." },
+    { q: "Which is the best first-line indicator of delivery success?", opts: ["Model parameter count","Sustained post-launch adoption","Number of slides","Vendor person-months invested"], ans: _A1, exp: "Whether users keep using it is the most direct signal that AI is genuinely embedded in the way work is done." }
+  ],
+
+  m2_nav: "2. Five Layers of Friction",
+  m2_title: "Five Layers of Friction",
+  m2_overview: "Enterprise AI rarely stalls at the model alone. Across model, data, system, process and organisation, the lower the layer the less a stronger model helps, and the more field integration capability is required.",
+  m2_highlights: ["Model layer","Data layer","System layer","Process layer","Organisation layer","IT & OT"],
+  m2_p1: "At the model layer the issues are accuracy, latency, cost and model selection; the FDE response is model evaluation, routing, cost control and quality testing. At the data layer the issues are fragmentation, uneven quality and complex permissions; the response is data pipelines, RAG, knowledge bases and data governance. At the system layer the issues are difficult integration with ERP, MES, CRM, SCADA or APIs; the response is a connector layer, tool calls, event flows and access control.",
+  m2_p2: "At the process layer the issue is that AI has not truly been embedded into the way work is done; the response is workflow redesign, human-AI collaboration and exception handling. At the organisation layer the issues are distrust, lack of skill and inability to operate; the response is training, adoption, monitoring, handover and continuous improvement.",
+  m2_p3: "In manufacturing, an FDE cannot be understood merely as a software engineer who knows large language models. The role also requires understanding of process, equipment and sensor data; MES, ERP, SPC, APC and SCADA systems; yield, downtime, scheduling, quality and maintenance; plant network segregation, OT security and operator permissions; and the data boundaries between equipment vendors, suppliers and the enterprise itself. These conditions determine directly whether a seemingly feasible AI application can actually go live.",
+  m2_p4: "The model is the brain and enterprise systems are the limbs works as an executive-level metaphor, but it does not replace system inventory, data-flow analysis or security review. The risk of the metaphor is that it suggests things will work once connected; in practice most projects stall on access review, network segregation and data ownership rather than on the model answering poorly.",
+  m2_wrapup: "The value of the five-layer view is separate first, attribute second. When an AI project underperforms, asking which layer the problem sits in prevents applying the wrong remedy — for example mistaking an organisational trust problem for a model accuracy problem and swapping models endlessly with no improvement. For manufacturers, the IT–OT boundary is a precondition that must be handled up front.",
+  m2_terms: [
+    { front: "MES", back: "Manufacturing Execution System, linking production scheduling to shop-floor execution; a key data source for manufacturing AI integration." },
+    { front: "SCADA", back: "Supervisory Control and Data Acquisition, used to monitor and control plant equipment; tied to OT networks and security segregation." },
+    { front: "OT security", back: "Operational Technology security: governance of plant equipment and control networks, usually segregated physically or logically from IT." },
+    { front: "RAG", back: "Retrieval-Augmented Generation: retrieving enterprise knowledge before generating a response; a common data-layer approach." },
+    { front: "Data governance", back: "The institutional arrangement defining data source, ownership, quality, retention and permitted use." },
+    { front: "Exception handling", back: "Routing a task to a human when AI cannot or should not decide alone; a process-layer requirement." },
+    { front: "Data boundary", back: "The line determining whether and how far data may flow between equipment vendors, suppliers and the enterprise." }
+  ],
+  m2_q: [
+    { q: "Users distrust the output and nobody can operate the system. Which layer?", opts: ["Model layer","Data layer","Process layer","Organisation layer"], ans: _A3, exp: "Distrust, lack of skill and inoperability sit at the organisation layer: training, adoption, monitoring, handover, improvement." },
+    { q: "How should the brain and limbs metaphor be used correctly?", opts: ["As a communication device that does not replace system inventory and security review","As a substitute for data-flow analysis","As proof that integration work is unimportant","To show the model layer is the only bottleneck"], ans: _A0, exp: "The metaphor aids communication, but deployment still requires inventory, data-flow analysis and security review." },
+    { q: "Difficulty integrating ERP, MES and SCADA belongs to which layer?", opts: ["System layer","Model layer","Organisation layer","Process layer"], ans: _A0, exp: "Integration difficulty is a system-layer issue: connectors, tool calls, event flows and access control." },
+    { q: "Which must a manufacturing FDE additionally understand?", opts: ["Plant network segregation and OT security","Front-end animation frameworks","Social media ad buying","Typographic specifications"], ans: _A0, exp: "Manufacturing FDEs need process data, MES/SCADA, yield and downtime, network segregation and OT security." },
+    { q: "AI is live but staff revert to the old way. Which layer is most likely?", opts: ["Model layer","Process layer","Data layer","Model cost"], ans: _A1, exp: "Failure to embed AI into the way work is done is a process-layer issue requiring workflow redesign." },
+    { q: "The main practical value of the five-layer view is:", opts: ["Separate first, attribute second — avoiding the wrong remedy","Proving the model layer matters most","Replacing project management","Reducing security review"], ans: _A0, exp: "Layering exists to attribute correctly and avoid mistaking organisational problems for model problems." }
+  ],
+  m3_nav: "3. Standard Delivery Workflow",
+  m3_title: "Standard Delivery Workflow",
+  m3_overview: "Eight steps: business diagnosis, prioritisation, data and system inventory, feasibility validation, production build, security and compliance review, limited pilot, benefit verification and handover. The sequence is itself a risk control.",
+  m3_highlights: ["Diagnose","Prioritise","Inventory","Validate","Build","Govern","Pilot","Handover"],
+  m3_p1: "Business diagnosis confirms four things: which work is most time-consuming or expensive, which work is highly repetitive, which decisions require large volumes of documents, data or rules, which processes permit human review, and which involve high-risk decisions unsuitable for direct automation. Prioritisation then requires each candidate case to be scored on at least four dimensions: business value, technical feasibility, risk controllability and scalability.",
+  m3_p2: "Data and system inventory should record at minimum: data sources, ownership and purpose of use; data quality, refresh frequency and retention period; ERP, MES, CRM, SCADA, databases and APIs; authentication, role permissions and audit requirements; data residency, personal data, sector regulation and contractual constraints; and system latency, availability, redundancy and operational responsibility. Doing this step carelessly means every later step pays for it.",
+  m3_p3: "A PoC should not merely show whether the model answers well. It should validate accuracy and task completion, hallucination rate and error types, latency and both per-call and total operating cost, exception handling and the share requiring human review, and the impact on existing systems, data and operating procedures. The production build then covers API and data connections; prompt design, tool calls and agent workflows; test datasets and evaluation procedures; permissions, audit, logging and monitoring; version control, deployment procedure and rollback; failure handling, human takeover and disaster recovery.",
+  m3_p4: "After go-live, confirm whether users keep using the system, whether it genuinely saves time or reduces errors, whether it improves throughput, quality, revenue or customer service, whether operating cost sits below quantifiable benefit, and whether the enterprise can take over, modify and extend it. If any of these five cannot be answered, the project is not actually finished.",
+  m3_wrapup: "The value of these eight steps lies not in procedural elegance but in forcing a team to settle is it worth doing and can it be done before engineering resources are committed. The most common failure in practice is skipping prioritisation and inventory to start straight at PoC — only to discover during the production build that the data is unobtainable, the permissions will not clear, and nobody is willing to change the process.",
+  m3_terms: [
+    { front: "PoC", back: "Proof of Concept: the stage validating accuracy, hallucination rate, latency and cost, exception share and impact on existing systems — not merely a model demo." },
+    { front: "Prioritisation", back: "Scoring and ranking candidate cases across business value, technical feasibility, risk controllability and scalability." },
+    { front: "Data residency", back: "A requirement that data be stored within a specific geography or jurisdiction; common under privacy and sector regulation." },
+    { front: "Rollback", back: "A deployment design allowing return to the previous stable version when something breaks; mandatory for production systems." },
+    { front: "Evaluation set", back: "Test data and scoring procedures used to measure system quality; must remain with the enterprise at handover." },
+    { front: "Hallucination rate", back: "The share of output that is plausible but incorrect; it must be measured at PoC rather than ignored." },
+    { front: "Disaster recovery", back: "Procedures and redundancy for restoring service and data after a major failure." }
+  ],
+  m3_q: [
+    { q: "Beyond answer quality, what else must a PoC validate?", opts: ["Hallucination rate, latency and cost, and the human-review share","How attractive the deck looks","Team headcount","Vendor brand recognition"], ans: _A0, exp: "A PoC validates accuracy, hallucination rate, latency and cost, exception share, and impact on existing systems and processes." },
+    { q: "What are the four prioritisation dimensions?", opts: ["Business value, technical feasibility, risk controllability, scalability","Speed, cost, aesthetics, creativity","Model, data, system, process","People, budget, schedule, scope"], ans: _A0, exp: "Every candidate case should be scored on at least these four dimensions." },
+    { q: "If data and system inventory is done carelessly, the likely consequence is:", opts: ["Every later step pays for it","Model accuracy drops automatically","The schedule shortens automatically","No impact on go-live"], ans: _A0, exp: "Permission, regulatory, interface and data-quality issues surface later and force rework during the production build." },
+    { q: "Which belongs to security, compliance and governance review?", opts: ["Reviewing personal data, regulatory and contractual constraints","Adjusting font sizes","Adding slides","Changing the cloud vendor logo"], ans: _A0, exp: "Governance review covers security review, privacy and regulation, contractual limits, access control and audit trails." },
+    { q: "One key test of whether a project is truly finished is:", opts: ["Whether the enterprise can take over, modify and extend it","Whether it made the news","Whether it uses the newest model","Whether it has a brand name"], ans: _A0, exp: "If the enterprise cannot operate and extend it, delivery is not complete." },
+    { q: "The most common workflow failure in practice is:", opts: ["Skipping prioritisation and inventory to start straight at PoC","Overinvesting in business diagnosis","Handing over documentation too early","Completing governance review too quickly"], ans: _A0, exp: "Skipping the front-end steps means data, permission and process obstacles surface only at production stage." }
+  ],
+
+  m4_nav: "4. Capability & Operating Models",
+  m4_title: "Capability & Operating Models",
+  m4_overview: "FDE capability spans six domains — software engineering, AI engineering, system integration, domain understanding, delivery management and production governance — while organisationally there are three arrangements: vendor-led, in-house and hybrid.",
+  m4_highlights: ["Six domains","Vendor-led","In-house","Hybrid","Technology transfer","Vendor lock-in"],
+  m4_p1: "The six capability domains are: software engineering (Python, JavaScript, APIs, databases, cloud, testing and deployment); AI engineering (LLM, RAG, agent systems, evaluation, model routing and cost management); system integration (ERP, MES, CRM, data platforms, authentication and legacy systems); domain understanding (practical processes in manufacturing, finance, healthcare, retail or the public sector); delivery management (requirement definition, scope control, scheduling, risk and stakeholder alignment); and production governance (security, compliance, monitoring, audit, operations and incident handling).",
+  m4_p2: "Vibe coding can describe a way of producing prototypes quickly, but it should not be treated as a formal capability indicator; the formal standard is the ability to prototype fast and then complete reliable delivery through testing, review, version control and production-grade engineering.",
+  m4_p3: "On operating models: vendor-led means AWS, Microsoft, Google, OpenAI or a consultancy deploying people on site — suitable for a first deployment, limited internal capability, or the need to build a demonstration case quickly, with the main risks being vendor lock-in, knowledge not retained, and inability to operate once external staff leave. In-house means building an internal FDE or AI deployment team — suitable where AI touches core process, where domain knowledge must accumulate over time, or where multi-site scaling is required, with the main risks being recruitment difficulty, longer build time, and dependence on executive sponsorship and cross-functional coordination.",
+  m4_p4: "Hybrid has external FDEs providing acceleration while the internal team takes over, governs and scales. For large manufacturers and financial institutions this is usually the more robust long-term arrangement: external FDEs own architecture, acceleration and technology transfer; internal FDEs own process, data, governance and long-run operation; the business owns requirements, adoption and benefit; and security and compliance own risk, permissions and review.",
+  m4_wrapup: "The decisive question in choosing an operating model is not who is more capable but where the knowledge ends up. Vendor-led buys speed but may not buy capability; in-house accumulates capability but needs time and sponsorship. Hybrid is robust precisely because it separates speed from ownership — external teams get things moving, internal teams keep them moving.",
+  m4_terms: [
+    { front: "Vendor lock-in", back: "Over-dependence on a single vendor’s technology, data formats or people, raising switching cost and weakening bargaining power." },
+    { front: "Model routing", back: "Dispatching requests to different models by task difficulty and cost; part of AI engineering and cost management." },
+    { front: "Hybrid model", back: "External FDEs own architecture, acceleration and transfer; internal FDEs own process, data, governance and long-run operation." },
+    { front: "Production governance", back: "The institutional and engineering practice covering security, compliance, monitoring, audit, operations and incident handling." },
+    { front: "Vibe coding", back: "Producing prototypes rapidly via natural language; it describes a working style but is not a formal capability indicator." },
+    { front: "Stakeholder alignment", back: "Reaching consensus and decisions across business, IT, operations, security and compliance; part of delivery management." }
+  ],
+  m4_q: [
+    { q: "Which statement about vibe coding is most accurate?", opts: ["It describes rapid prototyping but should not be a formal capability indicator","It is the most important FDE capability metric","It replaces testing and version control","It means engineering standards are unnecessary"], ans: _A0, exp: "The formal standard is fast prototyping plus reliable delivery through testing, review, version control and production engineering." },
+    { q: "The main risk of the vendor-led model is:", opts: ["Vendor lock-in and knowledge not retained","Model accuracy necessarily falling","Certain breach of privacy law","Inability to build a demonstration case"], ans: _A0, exp: "Inability to operate once external staff leave is the classic vendor-led risk." },
+    { q: "In the hybrid model, what do internal FDEs mainly own?", opts: ["Process, data, governance and long-run operation","Architecture design and technology transfer","Procurement negotiation","Model pre-training"], ans: _A0, exp: "External owns architecture, acceleration and transfer; internal owns process, data, governance and operation." },
+    { q: "Which falls under the system integration domain?", opts: ["Connecting ERP, MES, CRM and authentication","Model fine-tuning algorithms","Preparing financial statements","Brand visual design"], ans: _A0, exp: "System integration covers ERP, MES, CRM, data platforms, authentication and legacy systems." },
+    { q: "The in-house model is most suitable when:", opts: ["AI touches core process and must scale across sites","You only want a quick demonstration","There is no executive sponsorship at all","There is only a single short-term departmental need"], ans: _A0, exp: "Core process involvement, long-run domain knowledge or multi-site scaling favour in-house ownership." },
+    { q: "The key criterion when choosing an operating model is:", opts: ["Where the knowledge ends up","The vendor’s brand recognition","Team headcount","Whether the newest model is used"], ans: _A0, exp: "Speed can be purchased; capability must be grown. The choice turns on knowledge and ownership." }
+  ],
+  m5_nav: "5. Taiwan: Ownership & Talent",
+  m5_title: "Taiwan: Layered Ownership & Talent",
+  m5_overview: "The choice is not between growing everything in-house and depending entirely on cloud vendors. The sounder approach is layered management: which layers may be outsourced and which must stay in-house depends on whether the knowledge constitutes long-term competitive advantage.",
+  m5_highlights: ["Layered ownership","Core process knowledge","OT integration","Cross-disciplinary talent","Field delivery"],
+  m5_p1: "The layered recommendation runs as follows: foundation models and cloud platforms are evaluated jointly by external vendors and the enterprise; core data and process knowledge must be held in-house; initial architecture and demonstration cases may use external FDEs; production process and OT integration are led by internal engineering teams; security, compliance and permissions are led by the internal governance function; and multi-site, multi-business-unit scaling is led by internal FDEs or an AI platform team.",
+  m5_p2: "For semiconductor and electronics manufacturers, priority should go to talent that understands three things at once: AI and software engineering; process, equipment and plant data; and production management, security governance and investment return. Missing any one of the three means deployment stalls at some layer — those who know only AI cannot ship a system that goes live, those who know only process cannot assess model risk, and those who know only management cannot judge technical feasibility.",
+  m5_p3: "It is unrealistic today to expect a single department to produce a complete FDE. A combinatorial path is more workable: engineering fundamentals, AI and data capability, industry process, system integration, enterprise internship, and finally real field delivery. Disciplines that combine well include computer science and information management (software, data, cloud and AI systems); electrical and mechanical engineering (OT, equipment, automation and control); industrial engineering (process, scheduling, quality and optimisation); business and industrial management (business process, ROI and change management); security and law (permissions, compliance, audit and risk); and EMBA or industry programmes (cross-functional communication and executive decision-making).",
+  m5_p4: "Required course deliverables should number ten: interview enterprise users; describe the existing workflow; map data and permissions; build an AI prototype; connect to a real API or database; design evaluation metrics; complete a security and risk review; run user testing; estimate cost and benefit; and produce handover and operations documentation. What these ten share is that each requires a real enterprise setting and cannot be completed through classroom exercises alone.",
+  m5_wrapup: "The strength of Taiwanese manufacturing lies in process knowledge and shop-floor discipline — precisely what external vendors find hardest to replicate. Models and cloud platforms, by contrast, are purchasable commodities. The logic of layered management is to keep the irreplaceable inside and leave the replaceable to the market. The task for education is to ensure students complete at least one full delivery cycle, from interview to handover, before they graduate.",
+  m5_terms: [
+    { front: "Layered ownership", back: "Deciding layer by layer whether external vendors or the enterprise should lead, based on whether the knowledge is a durable advantage." },
+    { front: "Core process knowledge", back: "Manufacturing and operating knowledge accumulated over time and hard for outsiders to replicate; it must be held in-house." },
+    { front: "IT/OT integration", back: "Connecting information systems with plant control systems, involving network segregation and OT security." },
+    { front: "Field delivery", back: "Completing the full cycle from requirement interview to operational handover in a real enterprise; the decisive step in developing an FDE." },
+    { front: "Change management", back: "Planning and communication that help an organisation accept a new way of working; a contribution from business and industrial management." },
+    { front: "AI platform team", back: "The internal team responsible for replicating and scaling AI applications across units and sites." }
+  ],
+  m5_q: [
+    { q: "Under the layered recommendation, who should hold core data and process knowledge?", opts: ["The enterprise itself","External cloud vendors","Consultancies","Equipment vendors"], ans: _A0, exp: "Core data and process knowledge is a source of durable advantage and must be held in-house." },
+    { q: "Which layer is most suitable for external FDEs?", opts: ["Initial architecture and demonstration cases","Security, compliance and permissions","Core process knowledge","Multi-site scaling"], ans: _A0, exp: "External FDEs can accelerate initial architecture and demos; the other layers should default to internal ownership." },
+    { q: "What talent profile should semiconductor and electronics firms prioritise?", opts: ["Understanding AI engineering, process and plant data, and production management and governance together","Mastery of a single deep learning architecture","Only presentation and pitching skills","Only financial analysis"], ans: _A0, exp: "Missing any one of the three means deployment stalls at some layer." },
+    { q: "The sounder judgement about developing FDE talent is:", opts: ["Do not expect one department to do it alone; use a combinatorial path","Establish a single new department to do it alone","Simply add prompt engineering courses","Simply strengthen English ability"], ans: _A0, exp: "Combine engineering fundamentals, AI and data, industry process, integration, internship and real field delivery." },
+    { q: "What do the ten required course deliverables have in common?", opts: ["Each requires a real enterprise setting and cannot be done in class alone","All can be self-studied online","None involve interacting with people","All require only coding ability"], ans: _A0, exp: "From interviews and inventory to handover documentation, each must be completed in a real setting." },
+    { q: "The core logic of layered management is:", opts: ["Keep the irreplaceable inside; leave the replaceable to the market","Build everything in-house","Outsource everything","Decide on price alone"], ans: _A0, exp: "Process knowledge is hard to replicate and stays in-house; models and cloud platforms are purchasable." }
+  ],
+
+  m6_nav: "6. Evidence & Decision Checklist",
+  m6_title: "Evidence Grading & Decision Checklist",
+  m6_overview: "The easiest mistake when discussing FDEs is writing search-firm estimates up as market statistics. Managing evidence in four tiers, A to D, preserves both persuasiveness and credibility.",
+  m6_highlights: ["Officially confirmed","Do not over-extend","Third-party estimate","Not usable","Decision checklist"],
+  m6_p1: "Tier A is supported by official sources: OpenAI uses FDEs to help enterprises build production systems; OpenAI launched a Deployment Company with initial investment above USD 4 billion; OpenAI acquired Tomoro, adding roughly 150 FDEs and deployment specialists; AWS established an FDE organisation with USD 1 billion committed; Microsoft folded FDEs into its Agent Factory support model; and Google Cloud is recruiting generative AI FDEs.",
+  m6_p2: "Tier B has a source but must not be over-extended: some AWS projects reach production within 45 days (an official case, not a guaranteed timeline for every enterprise project); enterprise AI bottlenecks are shifting toward integration and deployment (supported by several vendors’ strategy, but an industry inference); FDE demand is rising quickly (supported by hiring data, though title classification is not yet standardised); and large enterprises are beginning to build internal FDE teams (supported by search-firm surveys, whose sample and questionnaire method should be examined).",
+  m6_p3: "Tier C must be labelled as third-party estimate and never written up as settled market fact: 17,000 FDEs in the United States; median senior FDE total compensation of USD 485,000; FDE job demand growth of 729% or 800%; 70% of large enterprises building or planning internal FDE teams; 95% of AI projects producing no profit-and-loss impact. These figures may come from search firms, job boards or particular research samples; any citation should state the source, sample scope, title definition, and whether total compensation includes equity, bonus and signing.",
+  m6_p4: "Tier D covers claims that should not be used as they stand, including the model arms race ended in 2026; the FDE is the most prestigious tech job of 2026; a single FDE will necessarily generate hundreds of millions in benefit within 45 days; the FDE is the perfect answer to IT–OT conflict; and every large enterprise needs to grow its FDE team tenfold. The recommended reframing: competition in enterprise AI is shifting from simply acquiring model capability toward embedding models into existing processes safely, reliably and measurably; the FDE is central to completing that integration, but headcount, compensation, demand growth and delivery cycles should all be qualified by source and sample.",
+  m6_wrapup: "Evidence grading is risk management, not academic fastidiousness. When a proposal writes a Tier C figure as fact, the first casualty is not scholarly rigour but the proposer’s credibility in the boardroom. The ten-item decision checklist works the same way: if any item cannot be answered, the conditions for launching a production project are not yet in place — which protects a project better than any polished deck.",
+  m6_terms: [
+    { front: "Evidence grading", back: "Classifying claims by source reliability into A officially confirmed, B do not over-extend, C third-party estimate, D not usable." },
+    { front: "Total compensation", back: "Annual total pay, potentially including base, bonus, equity and signing; the composition must be stated when citing pay figures." },
+    { front: "Sample definition", back: "The scope, screening criteria and title definition of a study; figures without it cannot be treated as market statistics." },
+    { front: "Industry inference", back: "A judgement drawn from several firms’ strategic direction: useful as intelligence, but not equivalent to statistical fact." },
+    { front: "Decision checklist", back: "Ten questions to answer before launching a production project; any unanswered item signals the conditions are not met." },
+    { front: "Total cost of ownership", back: "Total cost including model usage, integration, operations, monitoring and people — not just per-call model fees." }
+  ],
+  m6_q: [
+    { q: "Which tier does there are 17,000 FDEs in the United States belong to?", opts: ["A officially confirmed","B sourced but do not over-extend","C third-party estimate, must be labelled","D not usable"], ans: _A2, exp: "Such figures usually come from search firms or job boards and need source, sample scope and title definition." },
+    { q: "How should some AWS projects reach production in 45 days be used?", opts: ["As a guaranteed timeline for all projects","Labelled as an official case, not a general guarantee","Deleted and never cited","Rewritten as 45 minutes"], ans: _A1, exp: "An official AWS case exists, but it cannot be generalised to all enterprise projects." },
+    { q: "Which is a claim that should not be used as it stands?", opts: ["The FDE is the perfect answer to IT–OT conflict","FDEs need to understand process and equipment data","Governance review should include privacy regulation","A PoC should measure hallucination rate"], ans: _A0, exp: "Perfect answer is a value claim and too categorical; it should be rewritten with qualification." },
+    { q: "When citing compensation figures, what must also be stated?", opts: ["Whether equity, bonus and signing are included","The author’s job title","The report’s page count","The company’s founding year"], ans: _A0, exp: "Total compensation varies enormously in composition; omitting the scope is effectively misleading." },
+    { q: "If any decision-checklist item cannot be answered, it means:", opts: ["The conditions for launching a production project are not yet in place","You can go live first and fix it later","You should change model vendor","You should increase the budget"], ans: _A0, exp: "The checklist sets the minimum conditions for production launch; one gap is enough to defer." },
+    { q: "The correct way to measure AI project cost is:", opts: ["Measure total cost, not just model usage fees","Count token spend only","Count hardware purchase only","Count consulting fees only"], ans: _A0, exp: "Total cost includes integration, operations, monitoring and people, not just model calls." }
+  ],
+
+  mlab_nav: "7. Interactive Lab",
+  mlab_title: "Interactive Lab",
+  mlab_desc: "Five interactive tools that turn the criteria from the first six modules into hands-on decision practice. All computation runs locally in your browser; nothing is uploaded.",
+  mlab_labs: [
+    { title: "Use-case Value Scorecard", desc: "Weight business value, technical feasibility, risk controllability and scalability to judge whether an AI use case is worth pursuing." },
+    { title: "Production Readiness Gauge", desc: "Compute a readiness percentage from the ten-item decision checklist, separating prototype stage, pilot-ready and production-ready." },
+    { title: "Five-Layer Diagnostic", desc: "Tick the symptoms you actually observe to identify whether the bottleneck sits at the model, data, system, process or organisation layer, and get the matching response." },
+    { title: "Evidence Grading Practice", desc: "Sort eight statements about FDEs into evidence tiers A, B, C and D, practising how to avoid writing third-party estimates as market fact." },
+    { title: "Operating Model Selector", desc: "Answer four questions to get a vendor-led, in-house or hybrid recommendation with the reasoning behind it." }
+  ],
+
+  mres_nav: "8. Learning Resources",
+  mres_title: "External Learning Resources",
+  mres_desc: "Official sources may be cited directly. Third-party market data should be treated as market intelligence or estimate, and should not be rewritten as market statistics without the original research, method description and sample definition.",
+  mres_groups: [
+    { title: "Official sources", items: [
+      { label: "OpenAI: OpenAI launches the OpenAI Deployment Company", url: "https://openai.com/index/openai-launches-the-deployment-company/", desc: "Launch announcement for the Deployment Company, including investment scale." },
+      { label: "OpenAI: Forward Deployed Engineer job posting", url: "https://openai.com/careers/forward-deployed-engineer-%28fde%29-sf-san-francisco/", desc: "Official FDE role description for comparing responsibilities and capability requirements." },
+      { label: "OpenAI Help Center: Presence deployment process", url: "https://help.openai.com/en/articles/20001405", desc: "Official documentation on the enterprise deployment process." },
+      { label: "AWS: Beyond pilots — A proven framework for scaling AI to production", url: "https://aws.amazon.com/blogs/machine-learning/beyond-pilots-a-proven-framework-for-scaling-ai-to-production/", desc: "Framework and cases for moving from pilot to production." },
+      { label: "AWS Partner Network: Introducing Forward Deployed Engineering for Partners", url: "https://aws.amazon.com/blogs/apn/introducing-forward-deployed-engineering-for-partners-winning-the-future-of-enterprise-ai/", desc: "AWS FDE organisation and partner model." },
+      { label: "Microsoft: Agent Factory white paper (Feb 2026)", url: "https://cdn-dynmedia-1.microsoft.com/is/content/microsoftcorp/microsoft/bade/documents/products-and-services/en-us/ai/The-Microsoft-Agent-Factory-white-paper-Feb-2026.pdf", desc: "White paper folding FDEs into the agent support model." },
+      { label: "Google Cloud: Forward Deployed Engineer III, Generative AI", url: "https://www.google.com/about/careers/applications/jobs/results/127965694384841414-forward-deployed-engineer-iii-generative-ai-google-cloud", desc: "Official Google Cloud FDE job page." }
+    ]},
+    { title: "Third-party market data", items: [
+      { label: "Christian & Timbers: Why Forward Deployed Engineers Are the Hottest Job in 2026", url: "https://www.christianandtimbers.com/insights/why-forward-deployed-engineers-are-the-hottest-job-in-2026", desc: "A search-firm perspective; when citing headcount, pay or growth figures, label them as third-party estimates and state sample and title definition." }
+    ]},
+    { title: "Course & extension", items: [
+      { label: "Prof. Shihmin Lo — Department of International Business Studies, NCNU", url: "https://www.ibs.ncnu.edu.tw/index.php/faculty/tenured-professor/299-smlo", desc: "Faculty page of the architect of this material." }
+    ]}
+  ],
+
+  date: "Version 2026.08.15",
+  copyright: "For Educational Use Only",
+  architect_label: "Architect:",
+  architect_name: "Prof. Shihmin Lo",
+  architect_url: "https://www.ibs.ncnu.edu.tw/index.php/faculty/tenured-professor/299-smlo"
+}
+};
+
+/* ============ App ============ */
+const APP_VERSION = '2026.08.15';
+const LS_KEY = 'FDE_SPA_analytics';
+const LS_STU = 'FDE_SPA_student';
+const LS_VER = 'FDE_SPA_version';
+
+function App() {
+  const loadLS = (key, fb) => { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fb; } catch (e) { return fb; } };
+
+  const [lang, setLang] = useState('en');
+  const [isDark, setIsDark] = useState(true);
+  const [module, setModule] = useState(0);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [ttsState, setTtsState] = useState('idle');
+  const [studentInfo, setStudentInfo] = useState(() => loadLS(LS_STU, { group:'', dept:'', id:'', nameEn:'', nameZh:'' }));
+  const [visited, setVisited] = useState(() => { const v = loadLS(LS_KEY, null); return v && v.visited ? v.visited : Array(TOTAL).fill(false); });
+  const [analytics, setAnalytics] = useState(() => loadLS(LS_KEY, {
+    time: Array(TOTAL).fill(0), clicks: Array(TOTAL).fill(0),
+    quizCorrect: Array(TOTAL).fill(0), quizTotal: Array(TOTAL).fill(0),
+    cardsRead: Array(TOTAL).fill(0), cardsTotal: Array(TOTAL).fill(0),
+    wrongTopics: {}, visited: Array(TOTAL).fill(false)
+  }));
+  const menuRef = useRef(null);
+  const t = dict[lang];
+
+  const modulesList = useMemo(() => {
+    const icons = [<IconBookOpen size={22}/>, <IconUsers size={22}/>, <IconLayers size={22}/>, <IconTrendingUp size={22}/>,
+                   <IconCpu size={22}/>, <IconMap size={22}/>, <IconShield size={22}/>, <IconZapLab size={22}/>,
+                   <IconGlobe size={22}/>, <IconActivity size={22}/>];
+    const arr = [{ id:0, num:0, title:t.m0_title, nav:t.m0_nav, icon:icons[0] }];
+    for (let i = 1; i <= NUM_LEARN; i++) arr.push({ id:i, num:i, title:t['m'+i+'_title'], nav:t['m'+i+'_nav'], icon:icons[i] });
+    arr.push({ id:IDX_LAB, num:IDX_LAB, title:t.mlab_title, nav:t.mlab_nav, icon:icons[7] });
+    arr.push({ id:IDX_RES, num:IDX_RES, title:t.mres_title, nav:t.mres_nav, icon:icons[8] });
+    arr.push({ id:IDX_ANA, num:IDX_ANA, title:t.analytics_title, nav:(lang==='zh' ? '9. 學習歷程分析' : '9. Learning Analytics'), icon:icons[9] });
+    return arr;
+  }, [lang]);
+
+  /* theme */
+  useEffect(() => { document.documentElement.classList.toggle('dark', isDark); }, [isDark]);
+  useEffect(() => { document.documentElement.lang = (lang === 'zh' ? 'zh-TW' : 'en'); }, [lang]);
+
+  /* version refresh prompt */
+  useEffect(() => {
+    try {
+      const prev = localStorage.getItem(LS_VER);
+      if (prev && prev !== APP_VERSION) {
+        if (window.confirm(dict.zh.analytics_refresh_prompt + ' / ' + dict.en.analytics_refresh_prompt)) {
+          localStorage.removeItem(LS_KEY);
+          setAnalytics({ time:Array(TOTAL).fill(0), clicks:Array(TOTAL).fill(0), quizCorrect:Array(TOTAL).fill(0),
+            quizTotal:Array(TOTAL).fill(0), cardsRead:Array(TOTAL).fill(0), cardsTotal:Array(TOTAL).fill(0),
+            wrongTopics:{}, visited:Array(TOTAL).fill(false) });
+          setVisited(Array(TOTAL).fill(false));
+        }
+      }
+      localStorage.setItem(LS_VER, APP_VERSION);
+    } catch (e) {}
+  }, []);
+
+  /* persistence */
+  useEffect(() => { try { localStorage.setItem(LS_KEY, JSON.stringify({ ...analytics, visited })); } catch (e) {} }, [analytics, visited]);
+  useEffect(() => { try { localStorage.setItem(LS_STU, JSON.stringify(studentInfo)); } catch (e) {} }, [studentInfo]);
+
+  /* time tracking */
+  useEffect(() => {
+    const id = setInterval(() => {
+      setAnalytics(a => { const tm = [...a.time]; tm[module] = (tm[module] || 0) + 1; return { ...a, time: tm }; });
+    }, 1000);
+    return () => clearInterval(id);
+  }, [module]);
+
+  /* visited */
+  useEffect(() => { setVisited(v => { if (v[module]) return v; const n = [...v]; n[module] = true; return n; }); }, [module]);
+
+  /* cancel TTS on module change */
+  useEffect(() => {
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    setTtsState('idle');
+  }, [module, lang]);
+
+  /* close hamburger on outside click */
+  useEffect(() => {
+    const h = (e) => { if (menuRef.current && !menuRef.current.contains(e.target)) setMenuOpen(false); };
+    document.addEventListener('mousedown', h);
+    return () => document.removeEventListener('mousedown', h);
+  }, []);
+
+  const countClick = () => setAnalytics(a => { const c = [...a.clicks]; c[module] = (c[module] || 0) + 1; return { ...a, clicks: c }; });
+
+  const handleQuizSubmit = (mid, correct, total, wrongQs) => {
+    setAnalytics(a => {
+      const qc = [...a.quizCorrect], qt = [...a.quizTotal];
+      qc[mid] = correct; qt[mid] = total;
+      const wt = { ...a.wrongTopics }; wt[mid] = wrongQs || [];
+      return { ...a, quizCorrect: qc, quizTotal: qt, wrongTopics: wt };
+    });
+  };
+  const handleCardRead = (mid, readCount, shownCount, totalCount) => {
+    setAnalytics(a => {
+      const cr = [...a.cardsRead], ct = [...a.cardsTotal];
+      cr[mid] = readCount; ct[mid] = totalCount;
+      return { ...a, cardsRead: cr, cardsTotal: ct };
+    });
+  };
+  const goTo = (id) => { setModule(id); setMenuOpen(false); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+
+  /* ============ TTS ============ */
+  const handleTTS = (action) => {
+    if (!TTS_SUPPORTED) return;
+    if (action === 'stop') { window.speechSynthesis.cancel(); setTtsState('idle'); return; }
+    if (action === 'pause') { window.speechSynthesis.pause(); setTtsState('paused'); return; }
+    if (action === 'play') {
+      if (ttsState === 'paused') { window.speechSynthesis.resume(); setTtsState('playing'); return; }
+      window.speechSynthesis.cancel();
+      const sep = lang === 'zh' ? '。 ' : '. ';
+      let texts = [];
+      if (module === 0) {
+        texts = [t.m0_title, t.m0_intro, t.m0_why, t.m0_why_desc,
+          ...(t.m0_stats||[]).map(s => s.label + ': ' + s.val),
+          ...(t.m0_modules||[]).map(m => m.title + '. ' + m.desc)];
+      } else if (module >= 1 && module <= NUM_LEARN) {
+        const mk = 'm' + module;
+        texts = [t[mk+'_title'], t[mk+'_overview'],
+          ...(t[mk+'_highlights']||[]),
+          ...[1,2,3,4,5,6,7,8].map(n => t[mk+'_p'+n]).filter(Boolean),
+          t[mk+'_wrapup'],
+          ...(t[mk+'_terms']||[]).flatMap(tm => [tm.front, tm.back])];
+      } else if (module === IDX_LAB) {
+        texts = [t.mlab_title, t.mlab_desc, ...(t.mlab_labs||[]).map(l => l.title + '. ' + (l.desc||''))];
+      } else if (module === IDX_RES) {
+        texts = [t.mres_title, t.mres_desc, ...(t.mres_groups||[]).flatMap(g => [g.title, ...g.items.map(i => i.label + '. ' + i.desc)])];
+      } else if (module === IDX_ANA) {
+        const tc = analytics.quizCorrect.reduce((a,b)=>a+b,0);
+        const ta = analytics.quizTotal.reduce((a,b)=>a+b,0);
+        const oa = ta > 0 ? Math.round(tc/ta*100) : 0;
+        const wk = [];
+        for (let i = 1; i <= NUM_LEARN; i++) {
+          if (analytics.quizTotal[i] > 0) {
+            const acc = Math.round(analytics.quizCorrect[i]/analytics.quizTotal[i]*100);
+            if (acc < 75) wk.push({ name: modulesList[i].title, acc });
+          }
+        }
+        wk.sort((a,b) => a.acc - b.acc);
+        texts = [t.analytics_title, t.analytics_desc,
+          t.analytics_total_time + ': ' + analytics.time.reduce((a,b)=>a+b,0) + t.analytics_sec,
+          t.analytics_total_clicks + ': ' + analytics.clicks.reduce((a,b)=>a+b,0) + t.analytics_times,
+          t.analytics_overall_acc + ': ' + oa + '%'];
+        if (wk.length) { texts.push(t.analytics_wp_tts_intro); wk.forEach(w => texts.push(t.analytics_wp_tts_module.replace('{name}', w.name).replace('{acc}', w.acc))); }
+        else if (ta > 0) texts.push(t.analytics_wp_tts_allpass);
+      }
+      texts = texts.filter(Boolean);
+      const utt = new window.SpeechSynthesisUtterance(texts.join(sep));
+      utt.rate = 0.95;
+      const voices = window.speechSynthesis.getVoices() || [];
+      if (lang === 'zh') {
+        const v = voices.find(v => v.lang === 'zh-TW' && v.name.indexOf('Yating') >= 0)
+          || voices.find(v => v.lang === 'zh-TW') || voices.find(v => v.lang.indexOf('zh') === 0);
+        if (v) utt.voice = v;
+        utt.lang = 'zh-TW';
+      } else {
+        const v = voices.find(v => v.lang === 'en-GB' && (v.name.indexOf('Male') >= 0 || v.name.indexOf('Daniel') >= 0))
+          || voices.find(v => v.lang === 'en-GB') || voices.find(v => v.lang.indexOf('en') === 0);
+        if (v) utt.voice = v;
+        utt.lang = 'en-GB';
+      }
+      utt.onend = () => setTtsState('idle');
+      utt.onerror = () => setTtsState('idle');
+      window.speechSynthesis.speak(utt);
+      setTtsState('playing');
+    }
+  };
+
+  /* ============ CSV ============ */
+  const sanitizeStudentId = (v) => v.replace(/[^0-9]/g, '').slice(0, 12);
+  const sanitizeName = (v) => v.replace(/[<>"'&\\]/g, '').slice(0, 50);
+  const csvCell = (v) => '"' + String(v === undefined || v === null ? '' : v).replace(/"/g, '""') + '"';
+  const canExport = studentInfo.group && studentInfo.dept && studentInfo.id && studentInfo.nameEn && studentInfo.nameZh;
+  const exportCSV = () => {
+    const d = new Date();
+    const ymd = d.getFullYear() + String(d.getMonth()+1).padStart(2,'0') + String(d.getDate()).padStart(2,'0');
+    const rows = [];
+    rows.push(['Group','Class','Student ID','Name (EN)','Name (ZH)','Exported'].map(csvCell).join(','));
+    rows.push([studentInfo.group, studentInfo.dept, studentInfo.id, studentInfo.nameEn, studentInfo.nameZh, d.toISOString()].map(csvCell).join(','));
+    rows.push('');
+    rows.push(['Module','Title (ZH)','Title (EN)','Time (s)','Clicks','Quiz Correct','Quiz Total','Accuracy %','Cards Read','Cards Total','Wrong Questions'].map(csvCell).join(','));
+    for (let i = 0; i < TOTAL; i++) {
+      const zhT = dict.zh === t ? modulesList[i].title : (i===0 ? dict.zh.m0_title : i<=NUM_LEARN ? dict.zh['m'+i+'_title'] : i===IDX_LAB ? dict.zh.mlab_title : i===IDX_RES ? dict.zh.mres_title : dict.zh.analytics_title);
+      const enT = (i===0 ? dict.en.m0_title : i<=NUM_LEARN ? dict.en['m'+i+'_title'] : i===IDX_LAB ? dict.en.mlab_title : i===IDX_RES ? dict.en.mres_title : dict.en.analytics_title);
+      const acc = analytics.quizTotal[i] > 0 ? Math.round(analytics.quizCorrect[i]/analytics.quizTotal[i]*100) : '';
+      const wrong = (analytics.wrongTopics[i] || []).join(' | ');
+      rows.push([i, zhT, enT, analytics.time[i]||0, analytics.clicks[i]||0, analytics.quizCorrect[i]||0, analytics.quizTotal[i]||0, acc, analytics.cardsRead[i]||0, analytics.cardsTotal[i]||0, wrong].map(csvCell).join(','));
+    }
+    const blob = new Blob(['﻿' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = dict.zh.brand + ' ' + dict.zh.title + '_' + studentInfo.nameEn + ' ' + studentInfo.nameZh + '_' + ymd + '.csv';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  const clearRecord = () => {
+    if (!window.confirm(t.analytics_wp_clear_confirm)) return;
+    try { localStorage.removeItem(LS_KEY); } catch (e) {}
+    setAnalytics({ time:Array(TOTAL).fill(0), clicks:Array(TOTAL).fill(0), quizCorrect:Array(TOTAL).fill(0),
+      quizTotal:Array(TOTAL).fill(0), cardsRead:Array(TOTAL).fill(0), cardsTotal:Array(TOTAL).fill(0),
+      wrongTopics:{}, visited:Array(TOTAL).fill(false) });
+    setVisited(Array(TOTAL).fill(false));
+  };
+
+  /* ============ derived analytics ============ */
+  const totalTime = analytics.time.reduce((a,b)=>a+b,0);
+  const totalClicks = analytics.clicks.reduce((a,b)=>a+b,0);
+  const sumQC = analytics.quizCorrect.reduce((a,b)=>a+b,0);
+  const sumQT = analytics.quizTotal.reduce((a,b)=>a+b,0);
+  const overallAcc = sumQT > 0 ? Math.round(sumQC/sumQT*100) : 0;
+  const sumCR = analytics.cardsRead.reduce((a,b)=>a+b,0);
+  const sumCT = analytics.cardsTotal.reduce((a,b)=>a+b,0);
+  const cardUsage = sumCT > 0 ? Math.round(sumCR/sumCT*100) : 0;
+  const weakModules = [];
+  for (let i = 1; i <= NUM_LEARN; i++) {
+    if (analytics.quizTotal[i] > 0) {
+      const acc = Math.round(analytics.quizCorrect[i]/analytics.quizTotal[i]*100);
+      if (acc < 75) weakModules.push({ id:i, name: modulesList[i].title, acc, wrong: analytics.wrongTopics[i] || [] });
+    }
+  }
+  weakModules.sort((a,b) => a.acc - b.acc);
+  const ModSvg = MODULE_SVG[module];
+
+  /* ============ Render ============ */
+  return (
+    <div className="min-h-screen flex flex-col overflow-x-hidden">
+
+      {/* HEADER */}
+      <header className="fixed top-0 left-0 right-0 h-16 bg-[#004030] dark:bg-slate-900 text-white z-50 shadow-lg border-b border-[#D8C3A5]/30">
+        <div className="max-w-7xl mx-auto px-3 sm:px-4 h-16 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1 sm:gap-2 min-w-0">
+            <div className="relative shrink-0" ref={menuRef}>
+              <button onClick={() => setMenuOpen(!menuOpen)} aria-label={t.nav_modules} className="p-2 hover:bg-white/10 rounded-lg">
+                {menuOpen ? <IconX size={20}/> : <IconMenu size={20}/>}
+              </button>
+              {menuOpen && (
+                <div className="absolute top-full left-0 mt-1 w-72 max-w-[calc(100vw-2rem)] max-h-[calc(100vh-5rem)] overflow-y-auto bg-white dark:bg-slate-800 rounded-xl shadow-2xl border border-slate-200 dark:border-slate-700 z-[100] py-2">
+                  <p className="px-4 py-2 text-[10px] uppercase tracking-widest text-slate-400">{t.nav_modules}</p>
+                  {modulesList.map(m => (
+                    <button key={m.id} onClick={() => goTo(m.id)}
+                      className={`w-full flex items-center gap-3 px-4 py-3 text-sm text-left transition-colors
+                        ${module === m.id ? 'bg-[#004030]/10 dark:bg-[#D8C3A5]/10 text-[#004030] dark:text-[#D8C3A5] font-bold' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'}`}>
+                      <span className="shrink-0 text-[#004030] dark:text-[#D8C3A5]">{m.icon}</span>
+                      <span className="truncate">{m.nav}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <button onClick={() => goTo(0)} aria-label={t.nav_home} className="p-2 hover:bg-white/10 rounded-lg shrink-0"><IconHome size={18}/></button>
+            <button onClick={() => window.scrollTo({top:0,behavior:'smooth'})} className="flex items-center gap-2 min-w-0">
+              <span className="font-serif font-black text-[#D8C3A5] text-lg tracking-widest shrink-0">{t.brand}</span>
+              <span className="hidden sm:inline font-serif font-bold text-sm md:text-base truncate">{t.title}</span>
+            </button>
+          </div>
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+            {TTS_SUPPORTED && (<>
+              <button onClick={() => handleTTS(ttsState === 'playing' ? 'pause' : 'play')} aria-label={t.audio_read}
+                className={`p-2 rounded-lg hover:bg-white/10 ${ttsState === 'playing' ? 'text-[#D8C3A5]' : ''}`}>
+                {ttsState === 'playing' ? <IconPause size={18}/> : <IconPlay size={18}/>}
+              </button>
+              <button onClick={() => handleTTS('stop')} aria-label="Stop" className="p-2 rounded-lg hover:bg-white/10"><IconSquare size={16}/></button>
+            </>)}
+            <button onClick={() => setLang(lang === 'en' ? 'zh' : 'en')}
+              className="px-2.5 py-1.5 text-xs font-bold rounded-lg border border-[#D8C3A5]/50 hover:bg-white/10">
+              {lang === 'en' ? '中' : 'EN'}
+            </button>
+            <button onClick={() => setIsDark(!isDark)} aria-label="Theme" className="p-2 rounded-lg hover:bg-white/10">
+              {isDark ? <IconSun size={18}/> : <IconMoon size={18}/>}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* BODY */}
+      <div className="pt-16 flex-1 flex w-full max-w-7xl mx-auto" onClick={countClick}>
+        {/* SIDEBAR */}
+        <aside className="hidden md:block w-64 shrink-0 border-r border-slate-200 dark:border-slate-800 py-8 px-3">
+          <div className="sticky top-24 space-y-1">
+            {modulesList.map(m => (
+              <button key={m.id} onClick={() => goTo(m.id)}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-left transition-colors
+                  ${module === m.id ? 'bg-[#004030] dark:bg-[#D8C3A5] text-white dark:text-[#004030] font-bold' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800'}`}>
+                <span className="shrink-0">{m.icon}</span>
+                <span className="truncate">{m.nav}</span>
+              </button>
+            ))}
+          </div>
+        </aside>
+
+        {/* MAIN */}
+        <main className="flex-1 min-w-0 px-4 sm:px-6 lg:px-10 py-8">
+
+          {/* ===== M0 ===== */}
+          {module === 0 && (
+            <div className="animate-fade-in space-y-8">
+              <div className="rounded-2xl bg-[#004030] dark:bg-slate-800 text-white p-6 sm:p-10 border border-[#D8C3A5]/20">
+                <p className="text-[#D8C3A5] text-xs uppercase tracking-[0.25em] mb-3">{t.brand} · {t.date}</p>
+                <h1 className="font-serif font-black text-3xl sm:text-4xl md:text-5xl leading-tight text-white">{t.title}</h1>
+                <p className="mt-3 text-[#D8C3A5] text-sm sm:text-base">{t.subtitle}</p>
+                <p className="mt-6 text-sm sm:text-base leading-relaxed text-slate-100/90">{t.m0_intro}</p>
+                <button onClick={() => goTo(1)}
+                  className="mt-7 inline-flex items-center gap-2 px-6 py-3 bg-[#D8C3A5] text-[#004030] font-bold rounded-xl hover:opacity-90">
+                  {t.m0_start}
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                {t.m0_stats.map((s,i) => (
+                  <div key={i} className="bg-white dark:bg-slate-800 rounded-xl p-5 border border-slate-200 dark:border-slate-700 text-center">
+                    <p className="font-serif font-black text-4xl text-[#004030] dark:text-[#D8C3A5]">{s.val}</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 leading-snug">{s.label}</p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="bg-[#004030]/5 dark:bg-[#D8C3A5]/5 rounded-xl p-6 border-l-4 border-[#D8C3A5]">
+                <h3 className="font-serif font-bold text-xl text-[#004030] dark:text-[#D8C3A5] mb-2">{t.m0_why}</h3>
+                <p className="leading-relaxed text-slate-700 dark:text-slate-300">{t.m0_why_desc}</p>
+              </div>
+
+              <div>
+                <h3 className="text-sm font-bold uppercase tracking-wider text-slate-500 mb-4">{t.nav_modules}</h3>
+                <div className="grid sm:grid-cols-2 gap-4">
+                  {t.m0_modules.map((m,i) => (
+                    <button key={i} onClick={() => goTo(i+1)}
+                      className="text-left bg-white dark:bg-slate-800 rounded-xl p-5 border border-slate-200 dark:border-slate-700 hover:border-[#004030] dark:hover:border-[#D8C3A5] hover:shadow-md transition-all">
+                      <div className="flex items-center gap-3 mb-2">
+                        <span className="font-serif font-black text-2xl text-[#D8C3A5]">{m.num}</span>
+                        <span className="font-bold text-[#004030] dark:text-[#D8C3A5]">{m.title}</span>
+                      </div>
+                      <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">{m.desc}</p>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ===== M1–M6 ===== */}
+          {module >= 1 && module <= NUM_LEARN && (
+            <div className="space-y-6 text-base sm:text-lg leading-relaxed text-slate-700 dark:text-slate-300 animate-fade-in">
+              <H2 icon={modulesList[module].icon} number={module}>{t['m'+module+'_title']}</H2>
+
+              <div className="bg-[#004030]/5 dark:bg-[#D8C3A5]/5 rounded-xl p-5 border-l-4 border-[#D8C3A5]">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">{t.overview_label}</h3>
+                <p>{t['m'+module+'_overview']}</p>
+              </div>
+
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">{t.highlights_label}</h3>
+                <div className="flex flex-wrap gap-2">
+                  {t['m'+module+'_highlights'].map((h,i) => (
+                    <span key={i} className="px-3 py-1 bg-[#004030]/10 dark:bg-[#D8C3A5]/10 text-[#004030] dark:text-[#D8C3A5] rounded-full text-sm font-medium">{h}</span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">{t.deep_dive_label}</h3>
+                <p>{t['m'+module+'_p1']}</p>
+                <p className="p-4 bg-slate-100 dark:bg-slate-800 rounded-lg italic font-serif">{t['m'+module+'_p2']}</p>
+                <p>{t['m'+module+'_p3']}</p>
+                {t['m'+module+'_p4'] && <p>{t['m'+module+'_p4']}</p>}
+              </div>
+
+              {ModSvg && <div className="flex justify-center"><ModSvg isDark={isDark} lang={lang}/></div>}
+
+              <FlipCardDeck key={'cards-'+module+'-'+lang} terms={t['m'+module+'_terms']} t={t} moduleId={module} onCardRead={handleCardRead}/>
+
+              <div className="bg-slate-100 dark:bg-slate-800 rounded-xl p-5">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">{t.wrapup_label}</h3>
+                <p className="italic">{t['m'+module+'_wrapup']}</p>
+              </div>
+
+              <ModuleQuiz key={'quiz-'+module+'-'+lang} questions={t['m'+module+'_q']} t={t} moduleId={module}
+                onQuizSubmit={handleQuizSubmit} moduleName={t['m'+module+'_title']}/>
+            </div>
+          )}
+
+          {/* ===== LAB ===== */}
+          {module === IDX_LAB && (
+            <div className="animate-fade-in space-y-6">
+              <H2 icon={modulesList[IDX_LAB].icon} number={IDX_LAB}>{t.mlab_title}</H2>
+              <p className="text-slate-600 dark:text-slate-400 leading-relaxed">{t.mlab_desc}</p>
+              <LabScorecard lang={lang} title={t.mlab_labs[0].title} desc={t.mlab_labs[0].desc}/>
+              <LabReadiness lang={lang} title={t.mlab_labs[1].title} desc={t.mlab_labs[1].desc}/>
+              <LabDiagnostic lang={lang} title={t.mlab_labs[2].title} desc={t.mlab_labs[2].desc}/>
+              <LabEvidence key={'ev-'+lang} lang={lang} title={t.mlab_labs[3].title} desc={t.mlab_labs[3].desc}/>
+              <LabModelSelector lang={lang} title={t.mlab_labs[4].title} desc={t.mlab_labs[4].desc}/>
+            </div>
+          )}
+
+          {/* ===== RESOURCES ===== */}
+          {module === IDX_RES && (
+            <div className="animate-fade-in space-y-6">
+              <H2 icon={modulesList[IDX_RES].icon} number={IDX_RES}>{t.mres_title}</H2>
+              <p className="text-slate-600 dark:text-slate-400 leading-relaxed">{t.mres_desc}</p>
+              {t.mres_groups.map((g,i) => (
+                <div key={i}>
+                  <h3 className="text-sm font-bold uppercase tracking-wider text-slate-500 mb-3 mt-6">{g.title}</h3>
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    {g.items.map((it,j) => <LinkCard key={j} label={it.label} url={it.url} desc={it.desc}/>)}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* ===== ANALYTICS ===== */}
+          {module === IDX_ANA && (
+            <div className="animate-fade-in space-y-6">
+              <H2 icon={modulesList[IDX_ANA].icon} number={IDX_ANA}>{t.analytics_title}</H2>
+              <p className="text-slate-600 dark:text-slate-400 leading-relaxed">{t.analytics_desc}</p>
+
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                {[[t.analytics_total_time, totalTime + t.analytics_sec],
+                  [t.analytics_total_clicks, totalClicks + t.analytics_times],
+                  [t.analytics_overall_acc, overallAcc + '%'],
+                  [t.analytics_card_usage, cardUsage + '%']].map((s,i) => (
+                  <div key={i} className="bg-white dark:bg-slate-800 rounded-xl p-5 border border-slate-200 dark:border-slate-700">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 leading-snug">{s[0]}</p>
+                    <p className="font-serif font-black text-2xl sm:text-3xl text-[#004030] dark:text-[#D8C3A5] mt-2 tabular-nums">{s[1]}</p>
+                  </div>
+                ))}
+              </div>
+
+              {/* progress */}
+              <div className="bg-white dark:bg-slate-800 rounded-xl p-5 border border-slate-200 dark:border-slate-700">
+                <h3 className="font-bold text-[#004030] dark:text-[#D8C3A5] mb-4">{t.analytics_progress_title}</h3>
+                <div className="space-y-2">
+                  {modulesList.slice(1, NUM_LEARN+1).map(m => {
+                    const done = analytics.quizTotal[m.id] > 0;
+                    const acc = done ? Math.round(analytics.quizCorrect[m.id]/analytics.quizTotal[m.id]*100) : 0;
+                    return (
+                      <button key={m.id} onClick={() => goTo(m.id)} className="w-full flex items-center gap-3 text-left group">
+                        <span className="w-40 sm:w-56 shrink-0 text-xs truncate group-hover:underline">{m.nav}</span>
+                        <div className="flex-1 h-3 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                          <div className="h-full bg-[#004030] dark:bg-[#D8C3A5] transition-all" style={{width: (done ? acc : 0) + '%'}}/>
+                        </div>
+                        <span className={`w-20 sm:w-28 shrink-0 text-[10px] sm:text-xs text-right ${done ? 'text-[#004030] dark:text-[#D8C3A5] font-bold' : 'text-slate-400'}`}>
+                          {done ? t.analytics_progress_quiz_done + ' ' + acc + '%' : (visited[m.id] ? t.analytics_progress_visited : t.analytics_progress_not_visited)}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* weakness */}
+              <div className="bg-white dark:bg-slate-800 rounded-xl p-5 border border-slate-200 dark:border-slate-700">
+                <h3 className="font-bold text-[#004030] dark:text-[#D8C3A5] mb-3">{t.analytics_wp_title}</h3>
+                {sumQT === 0
+                  ? <p className="text-sm text-slate-400">{t.analytics_no_data}</p>
+                  : weakModules.length === 0
+                    ? <p className="text-sm text-green-600 dark:text-green-400">{t.analytics_wp_allpass}</p>
+                    : <div className="space-y-4">
+                        {weakModules.map(w => (
+                          <div key={w.id} className="border-l-4 border-red-400 pl-4">
+                            <p className="font-bold text-sm">{w.name} — {w.acc}%</p>
+                            {w.wrong.length > 0 && (
+                              <ul className="mt-1 text-xs text-slate-500 dark:text-slate-400 list-disc list-inside space-y-1">
+                                <li className="list-none font-medium">{t.analytics_wp_incorrect}</li>
+                                {w.wrong.map((q,i) => <li key={i} className="leading-relaxed">{q}</li>)}
+                              </ul>
+                            )}
+                            <button onClick={() => goTo(w.id)} className="mt-2 text-xs font-bold text-[#004030] dark:text-[#D8C3A5] hover:underline">{t.analytics_wp_goto}</button>
+                          </div>
+                        ))}
+                      </div>}
+              </div>
+
+              {/* table */}
+              <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-x-auto">
+                <table className="w-full text-xs sm:text-sm min-w-[640px]">
+                  <thead className="bg-slate-100 dark:bg-slate-900/60 text-slate-500">
+                    <tr>
+                      <th className="text-left px-4 py-3 font-medium">{t.analytics_module}</th>
+                      <th className="text-right px-3 py-3 font-medium">{t.analytics_time}</th>
+                      <th className="text-right px-3 py-3 font-medium">{t.analytics_clicks}</th>
+                      <th className="text-right px-3 py-3 font-medium">{t.analytics_cards_read_total}</th>
+                      <th className="text-right px-4 py-3 font-medium">{t.analytics_correct_ans_total}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {modulesList.map(m => (
+                      <tr key={m.id} className="border-t border-slate-200 dark:border-slate-700">
+                        <td className="px-4 py-2.5 truncate max-w-[220px]">{m.nav}</td>
+                        <td className="px-3 py-2.5 text-right tabular-nums">{analytics.time[m.id]||0}{t.analytics_sec}</td>
+                        <td className="px-3 py-2.5 text-right tabular-nums">{analytics.clicks[m.id]||0}</td>
+                        <td className="px-3 py-2.5 text-right tabular-nums">{(analytics.cardsTotal[m.id]||0) > 0 ? (analytics.cardsRead[m.id]||0) + ' / ' + analytics.cardsTotal[m.id] : '—'}</td>
+                        <td className="px-4 py-2.5 text-right tabular-nums">{(analytics.quizTotal[m.id]||0) > 0 ? (analytics.quizCorrect[m.id]||0) + ' / ' + (analytics.quizTotal[m.id]||0) + ' / ' + (analytics.quizTotal[m.id]||0) : t.analytics_no_data}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* student form */}
+              <div className="bg-white dark:bg-slate-800 rounded-xl p-5 border border-slate-200 dark:border-slate-700">
+                <h3 className="font-bold text-[#004030] dark:text-[#D8C3A5] mb-4">{t.analytics_form_title}</h3>
+                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  <label className="block">
+                    <span className="text-xs text-slate-500">{t.analytics_group}</span>
+                    <select value={studentInfo.group} onChange={e => setStudentInfo(s => ({...s, group: e.target.value}))}
+                      className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-transparent text-sm">
+                      <option value="">{t.analytics_group_select}</option>
+                      {t.group_options.map(g => <option key={g} value={g}>{g}</option>)}
+                    </select>
+                  </label>
+                  <label className="block">
+                    <span className="text-xs text-slate-500">{t.analytics_dept}</span>
+                    <input value={studentInfo.dept} placeholder={t.analytics_dept_ph} maxLength={20}
+                      onChange={e => setStudentInfo(s => ({...s, dept: sanitizeName(e.target.value)}))}
+                      className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-transparent text-sm"/>
+                  </label>
+                  <label className="block">
+                    <span className="text-xs text-slate-500">{t.analytics_id}</span>
+                    <input value={studentInfo.id} placeholder={t.analytics_id_ph} inputMode="numeric" maxLength={12}
+                      onChange={e => setStudentInfo(s => ({...s, id: sanitizeStudentId(e.target.value)}))}
+                      className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-transparent text-sm"/>
+                  </label>
+                  <label className="block">
+                    <span className="text-xs text-slate-500">{t.analytics_name_en}</span>
+                    <input value={studentInfo.nameEn} placeholder={t.analytics_name_en_ph} maxLength={50}
+                      onChange={e => setStudentInfo(s => ({...s, nameEn: sanitizeName(e.target.value)}))}
+                      className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-transparent text-sm"/>
+                  </label>
+                  <label className="block">
+                    <span className="text-xs text-slate-500">{t.analytics_name_zh}</span>
+                    <input value={studentInfo.nameZh} placeholder={t.analytics_name_zh_ph} maxLength={50}
+                      onChange={e => setStudentInfo(s => ({...s, nameZh: sanitizeName(e.target.value)}))}
+                      className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-transparent text-sm"/>
+                  </label>
+                </div>
+                <div className="mt-5 flex flex-wrap items-center gap-3">
+                  <button onClick={exportCSV} disabled={!canExport}
+                    className="px-5 py-2.5 bg-[#004030] dark:bg-[#D8C3A5] text-white dark:text-[#004030] font-bold rounded-lg text-sm disabled:opacity-40">
+                    {t.analytics_export_csv}
+                  </button>
+                  {!canExport && <span className="text-xs text-slate-400">{t.analytics_fill_required}</span>}
+                  <button onClick={clearRecord}
+                    className="px-4 py-2.5 border border-red-400 text-red-500 dark:text-red-400 rounded-lg text-sm font-bold hover:bg-red-50 dark:hover:bg-red-900/20">
+                    {t.analytics_wp_clear}
+                  </button>
+                </div>
+                <p className="mt-3 text-xs text-slate-400">💾 {t.analytics_wp_saved}</p>
+              </div>
+            </div>
+          )}
+
+          {/* BOTTOM NAV */}
+          <div className="mt-12 flex justify-between items-center pt-8 border-t border-slate-300 dark:border-slate-700 gap-4">
+            <button onClick={() => goTo(Math.max(0, module-1))} disabled={module === 0}
+              className="px-4 sm:px-5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-600 text-sm font-bold hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-0 truncate">
+              ← {t.nav_prev}
+            </button>
+            <button onClick={() => goTo(Math.min(TOTAL-1, module+1))} disabled={module === TOTAL-1}
+              className="px-4 sm:px-5 py-2.5 rounded-lg bg-[#004030] dark:bg-[#D8C3A5] text-white dark:text-[#004030] text-sm font-bold disabled:opacity-0 truncate">
+              {t.nav_next} →
+            </button>
+          </div>
+        </main>
+      </div>
+
+      {/* FOOTER */}
+      <footer className="h-8 bg-[#004030] flex items-center justify-between px-3 sm:px-4 shrink-0 gap-2">
+        <span className="text-[#D8C3A5]/60 text-[10px] sm:text-xs truncate">{t.date} · {t.copyright}</span>
+        <span className="text-[#D8C3A5]/60 text-[10px] sm:text-xs flex items-center gap-3 shrink-0">
+          <span className="hidden xs:inline sm:inline">{t.architect_label}&nbsp;
+            <a href={t.architect_url} target="_blank" rel="noopener noreferrer" className="text-[#D8C3A5] hover:text-white underline">{t.architect_name}</a>
+          </span>
+          <button onClick={() => window.scrollTo({top:0,behavior:'smooth'})} className="text-[#D8C3A5] hover:text-white font-bold">Top ↑</button>
+        </span>
+      </footer>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(
+  <ErrorBoundary><App /></ErrorBoundary>
+);
+</script>
+</body>
+</html>
